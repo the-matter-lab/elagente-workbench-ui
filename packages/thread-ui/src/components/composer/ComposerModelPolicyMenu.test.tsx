@@ -175,6 +175,21 @@ describe('ComposerModelPolicyMenu', () => {
     expect(document.querySelector('.composer-policy-effort-options small')?.textContent).toContain('def');
   });
 
+  it('shows the configured default when the gateway sends no effort choices', () => {
+    const view = policyView({ groups: [group('planning', 'Planning', {
+      models: [option('alpha-large', 'Alpha Large', [])],
+      defaultSelection: { model: 'alpha-large', reasoningEffort: 'medium' },
+      effectiveSelection: { model: 'alpha-large', reasoningEffort: 'medium' },
+    })] });
+    const { onUpdate } = render({ view, display: 'groups' });
+    const efforts = [...document.querySelectorAll<HTMLButtonElement>('.composer-policy-effort-options button')];
+    expect(efforts.map((button) => button.textContent)).toEqual(['low', 'medium · def', 'high']);
+    expect(efforts[1]?.getAttribute('aria-pressed')).toBe('true');
+    expect(efforts.every((button) => button.disabled)).toBe(true);
+    act(() => efforts[0]?.click());
+    expect(onUpdate).not.toHaveBeenCalled();
+  });
+
   it('waits for an effort when the chosen model does not offer the current one', () => {
     const { onUpdate } = render({ view: policyView(), display: 'groups' });
     act(() => rows('menuitem')[0]!.click());

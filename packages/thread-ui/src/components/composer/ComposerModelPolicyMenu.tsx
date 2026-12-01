@@ -165,8 +165,18 @@ function GroupDetail({ view, group, disabled, onUpdate, onBack, onDone, queueing
   const selection = group.effectiveSelection;
   const shownModel = pendingModel ?? selection.model;
   const option = group.models.find((entry) => entry.model === shownModel);
-  const efforts = option?.supportedReasoningEfforts ?? [];
+  const supportedEfforts = option?.supportedReasoningEfforts ?? [];
   const defaultEffort = group.defaultSelection.reasoningEffort;
+  const markedDefault = shownModel === group.defaultSelection.model ? defaultEffort : undefined;
+  const shownEffort = pendingModel ? null : selection.reasoningEffort;
+  // Keep the configured effort visible when the gateway supplies no editable choices.
+  const shownLevels = ['low', 'medium', 'high', markedDefault, shownEffort].filter(
+    (level, index, levels): level is ReasoningEffortDto => level != null && levels.indexOf(level) === index,
+  );
+  const configuredEfforts = markedDefault || shownEffort
+    ? shownLevels.map((reasoningEffort) => ({ reasoningEffort, description: '' }))
+    : [];
+  const efforts = supportedEfforts.length ? supportedEfforts : configuredEfforts;
   const commit = (model: string, reasoningEffort: ReasoningEffortDto | null) => {
     setPendingModel(null);
     onUpdate(setGroupSelection(view, group.id, { model, reasoningEffort }));
@@ -242,11 +252,11 @@ function GroupDetail({ view, group, disabled, onUpdate, onBack, onDone, queueing
             key={`${group.id}:${shownModel}`}
             segmented
             efforts={efforts}
-            effort={pendingModel ? null : selection.reasoningEffort}
+            effort={shownEffort}
             defaultEffort={pendingModel ? null : option?.defaultReasoningEffort}
             uncommitted={Boolean(pendingModel)}
-            markedDefault={shownModel === group.defaultSelection.model ? defaultEffort : undefined}
-            disabled={disabled}
+            markedDefault={markedDefault}
+            disabled={disabled || supportedEfforts.length === 0}
             onCommit={(next) => commit(shownModel, next)}
           />
         ) : null}
