@@ -221,8 +221,20 @@
 .composer-policy-row-title { display: flex; min-width: 0; align-items: center; gap: 6px; color: var(--theme-fg); }
 .composer-policy-row-detail { color: var(--theme-fg-muted); font-size: 11px; line-height: 15px; overflow-wrap: anywhere; }
 .composer-policy-row-status { display: flex; align-items: center; gap: 8px; }
-.composer-policy-group-row[data-overridden='true'] .composer-policy-row-detail {
+.composer-policy-group-row[data-entry-group='true']:not(:hover) { background: var(--theme-hover); }
+.composer-policy-entry-tag { display: inline-flex; align-self: flex-start; align-items: center; gap: 4px; }
+.composer-policy-group-row[data-overridden='true'] .composer-policy-effective {
   color: var(--theme-accent-strong, var(--theme-fg));
+}
+.composer-policy-group-row[data-overridden='true'] .composer-policy-effective::before {
+  content: '';
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  margin-inline-end: 5px;
+  border-radius: 50%;
+  background: currentColor;
+  vertical-align: middle;
 }
 .composer-policy-model-row[aria-checked='true'] {
   background: var(--theme-accent-soft, var(--theme-hover));

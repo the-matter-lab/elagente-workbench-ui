@@ -1,4 +1,4 @@
-import { Check, ChevronLeft, ChevronRight, Search } from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight, MessageSquare, Search } from 'lucide-react';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import type { ReasoningEffortDto } from '@remote-codex/shared';
 
@@ -120,21 +120,31 @@ function PresetRows({ view, disabled, onUpdate, confirm }: {
   );
 }
 
-function GroupRow({ view, group, onOpen }: {
-  view: ModelPolicyViewDto; group: ModelPolicyGroupDto; onOpen: () => void;
+function EntryGroupTag() {
+  return <span className="composer-policy-tag composer-policy-entry-tag" data-tone="muted">
+    <MessageSquare size={11} aria-hidden="true" />
+    {translate('chat.policyEntryChatTag')}
+  </span>;
+}
+
+function GroupRow({ group, isEntry, onOpen }: {
+  group: ModelPolicyGroupDto; isEntry: boolean; onOpen: () => void;
 }) {
   const changed = hasGroupChanges(group);
   return (
     <button type="button" role="menuitem" aria-haspopup="menu" data-policy-row data-group-id={group.id}
-      data-overridden={changed || undefined} onClick={onOpen}
+      data-entry-group={isEntry || undefined} data-overridden={changed || undefined} onClick={onOpen}
       onKeyDown={(event) => { if (event.key === 'ArrowRight') { event.preventDefault(); onOpen(); } }}
       className={`${ROW} composer-policy-group-row`}>
       <span className="composer-policy-row-copy">
-        <span className="composer-policy-row-title">
-          {group.label}
-          {entryModelGroup(view)?.id === group.id ? <span className="composer-policy-tag" data-tone="muted">{translate('chat.policyMainTag')}</span> : null}
-        </span>
-        <span className="composer-policy-row-detail">{selectionText(group.models, group.effectiveSelection)}</span>
+        <span className="composer-policy-row-title">{group.label}</span>
+        {isEntry ? <>
+          <EntryGroupTag />
+          <span className="composer-policy-row-detail">{translate('chat.policyEntryChatDetail', {
+            value1: selectionText(group.models, group.defaultSelection),
+          })}</span>
+        </> : null}
+        <span className="composer-policy-row-detail composer-policy-effective">{selectionText(group.models, group.effectiveSelection)}</span>
       </span>
       <span className="composer-policy-row-status">
         <span className="composer-policy-tag" data-tone={changed ? undefined : 'muted'}>
@@ -186,7 +196,7 @@ function GroupDetail({ view, group, disabled, onUpdate, onBack, onDone, queueing
         <div className="composer-policy-title" aria-live="polite">
           <span className="composer-policy-row-title">
             <strong>{group.label}</strong>
-            {entryModelGroup(view)?.id === group.id ? <span className="composer-policy-tag" data-tone="muted">{translate('chat.policyMainTag')}</span> : null}
+            {entryModelGroup(view)?.id === group.id ? <EntryGroupTag /> : null}
             {changed ? <span className="composer-policy-tag">{translate('chat.policyCustomTag')}</span> : null}
           </span>
           <code title={group.members.join(', ')}>{group.id} · {translate('chat.policyMembers', { count: group.members.length })}</code>
@@ -294,13 +304,17 @@ export function ComposerModelPolicyMenu({ policy, queueing, liveModelSwitch, onC
   }, [openGroupId]);
 
   const groups = view?.groups ?? [];
+  const entryGroupId = view ? entryModelGroup(view)?.id : undefined;
   const searchable = groups.length > SEARCH_THRESHOLD;
   const needle = query.trim().toLowerCase();
   const visible = useMemo(() => !view ? [] : view.groups.filter((group) => {
     if (!needle) return true;
     return [group.label, group.id, group.description ?? '', modelDisplayName(group.models, group.effectiveSelection.model)]
       .some((value) => value.toLowerCase().includes(needle));
-  }).sort((left, right) => Number(hasGroupChanges(right)) - Number(hasGroupChanges(left))), [view, needle]);
+  }).sort((left, right) => {
+    const entryOrder = Number(right.id === entryGroupId) - Number(left.id === entryGroupId);
+    return entryOrder || Number(hasGroupChanges(right)) - Number(hasGroupChanges(left));
+  }), [view, needle, entryGroupId]);
 
   if (!view) {
     return (
@@ -374,7 +388,7 @@ export function ComposerModelPolicyMenu({ policy, queueing, liveModelSwitch, onC
       </div>
       <div className="composer-policy-groups">
         {visible.map((group) => (
-          <GroupRow key={group.id} view={view} group={group} onOpen={() => setOpenGroupId(group.id)} />
+          <GroupRow key={group.id} group={group} isEntry={group.id === entryGroupId} onOpen={() => setOpenGroupId(group.id)} />
         ))}
         {searchable && visible.length === 0 ? (
           <p className="composer-policy-notice">

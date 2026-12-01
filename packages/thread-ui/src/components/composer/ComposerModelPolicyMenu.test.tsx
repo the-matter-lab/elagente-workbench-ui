@@ -121,27 +121,28 @@ describe('ComposerModelPolicyMenu', () => {
     expect(onUpdate).toHaveBeenCalledWith({ presetId: 'preset-a', overrides: { planning: { model: 'beta-small', reasoningEffort: 'low' } } });
   });
 
-  it('shows only groups, a Main chip and Reset all in Groups mode', () => {
+  it('shows only groups, an Entry · chat chip and Reset all in Groups mode', () => {
     const view = policyView({ overrides: { helpers: { model: 'beta-small', reasoningEffort: 'low' } } });
     render({ view, display: 'groups' });
     expect(rows()).toHaveLength(0);
     expect(rows('menuitem').map((row) => row.dataset.groupId)).toEqual(['planning', 'helpers']);
-    expect(rows('menuitem')[0]?.textContent).toContain('Main');
+    expect(rows('menuitem')[0]?.textContent).toContain('Entry · chat');
+    expect(rows('menuitem')[0]?.textContent).toContain('Answers your messages · default Alpha Large · high');
     expect(rows('menuitem')[1]?.textContent).toContain('Default');
     expect(byText('Reset all')).toBeDefined();
   });
 
-  it('shows and sorts a Custom group then resets all groups to agent defaults', () => {
+  it('pins the entry group above custom helpers and resets all groups to agent defaults', () => {
     const view = policyView({
       presetId: null,
       overrides: { helpers: { model: 'beta-small', reasoningEffort: 'low' } },
-      groups: [group('planning', 'Planning'), group('helpers', 'Helpers', { isOverridden: true, effectiveSelection: { model: 'beta-small', reasoningEffort: 'low' } })],
+      groups: [group('tools', 'Tools'), group('helpers', 'Helpers', { isOverridden: true, effectiveSelection: { model: 'beta-small', reasoningEffort: 'low' } }), group('planning', 'Planning')],
     });
     const { onUpdate } = render({ view, display: 'groups' });
     const row = document.querySelector('[data-group-id="helpers"]')!;
     expect(row.textContent).toContain('Custom');
     expect(row.textContent).toContain('Beta Small · low');
-    expect(rows('menuitem')[0]?.dataset.groupId).toBe('helpers');
+    expect(rows('menuitem').map((entry) => entry.dataset.groupId)).toEqual(['planning', 'helpers', 'tools']);
     act(() => byText('Reset all')!.click());
     expect(onUpdate).toHaveBeenCalledWith({ presetId: 'agent-defaults', overrides: {} });
   });
