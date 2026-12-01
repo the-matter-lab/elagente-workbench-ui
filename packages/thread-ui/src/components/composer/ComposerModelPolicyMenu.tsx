@@ -1,5 +1,5 @@
 import { Check, ChevronLeft, ChevronRight, MessageSquare, Search } from 'lucide-react';
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import type { ReasoningEffortDto } from '@remote-codex/shared';
 
 import { translate, useI18n } from '../../i18n';
@@ -56,11 +56,11 @@ function moveFocus(event: KeyboardEvent<HTMLElement>) {
   rows[next]?.focus();
 }
 
-function PolicyHeading({ title, queueing, liveModelSwitch, saving }: {
-  title: string; queueing: boolean; liveModelSwitch: boolean; saving: boolean;
+function PolicyHeading({ title, queueing, liveModelSwitch, saving, action }: {
+  title: string; queueing: boolean; liveModelSwitch: boolean; saving: boolean; action?: ReactNode;
 }) {
   return (
-    <p className="composer-model-menu-heading flex items-baseline justify-between gap-3 px-2 py-1 text-xs text-[var(--theme-fg-muted)]">
+    <div className="composer-model-menu-heading flex items-center justify-between gap-3 px-2 py-1 text-xs text-[var(--theme-fg-muted)]">
       <span>{title}</span>
       {saving ? (
         <span className="composer-model-menu-note text-[11px]" role="status">{translate('chat.policySaving')}</span>
@@ -69,7 +69,8 @@ function PolicyHeading({ title, queueing, liveModelSwitch, saving }: {
           {translate(liveModelSwitch ? 'chat.modelSwitchNextCall' : 'chat.modelSwitchNextTurn')}
         </span>
       ) : null}
-    </p>
+      {action}
+    </div>
   );
 }
 
@@ -137,7 +138,7 @@ function GroupRow({ group, isEntry, onOpen }: {
       onKeyDown={(event) => { if (event.key === 'ArrowRight') { event.preventDefault(); onOpen(); } }}
       className={`${ROW} composer-policy-group-row`}>
       <span className="composer-policy-row-copy">
-        <span className="composer-policy-row-title">{group.label}</span>
+        <strong className="composer-policy-row-title">{group.label}</strong>
         {isEntry ? <>
           <EntryGroupTag />
           <span className="composer-policy-row-detail">{translate('chat.policyEntryChatDetail', {
@@ -156,10 +157,10 @@ function GroupRow({ group, isEntry, onOpen }: {
   );
 }
 
-function GroupDetail({ view, group, disabled, onUpdate, onBack, onDone, queueing, liveModelSwitch, saving }: {
+function GroupDetail({ view, group, disabled, onUpdate, onBack, onDone, queueing, liveModelSwitch, saving, headingAction }: {
   view: ModelPolicyViewDto; group: ModelPolicyGroupDto; disabled: boolean;
   onUpdate: ComposerModelPolicyProps['onUpdate']; onBack?: () => void; onDone: () => void;
-  queueing: boolean; liveModelSwitch: boolean; saving: boolean;
+  queueing: boolean; liveModelSwitch: boolean; saving: boolean; headingAction?: ReactNode;
 }) {
   const changed = hasGroupChanges(group);
   // A model whose efforts do not include the current one waits for a choice.
@@ -192,15 +193,14 @@ function GroupDetail({ view, group, disabled, onUpdate, onBack, onDone, queueing
         <button type="button" onClick={onDone} className="composer-policy-done">{translate('chat.policyDone')}</button>
       </div>
       <div className="composer-policy-detail-body">
-        <PolicyHeading title={translate('chat.policyGroups')} queueing={queueing} liveModelSwitch={liveModelSwitch} saving={saving} />
+        <PolicyHeading title={translate('chat.policyGroups')} queueing={queueing} liveModelSwitch={liveModelSwitch} saving={saving} action={headingAction} />
         <div className="composer-policy-title" aria-live="polite">
           <span className="composer-policy-row-title">
             <strong>{group.label}</strong>
-            {entryModelGroup(view)?.id === group.id ? <EntryGroupTag /> : null}
             {changed ? <span className="composer-policy-tag">{translate('chat.policyCustomTag')}</span> : null}
           </span>
-          <code title={group.members.join(', ')}>{group.id} · {translate('chat.policyMembers', { count: group.members.length })}</code>
           {group.description ? <span>{group.description}</span> : null}
+          {entryModelGroup(view)?.id === group.id ? <EntryGroupTag /> : null}
         </div>
         <div className="composer-policy-models">
           <div role="group" aria-label={translate('chat.model')}>
@@ -337,8 +337,8 @@ export function ComposerModelPolicyMenu({ policy, queueing, liveModelSwitch, onC
       <div className="composer-model-policy" data-display={display} data-level="group">
         <PolicyNotices policy={policy} />
         <GroupDetail view={view} group={openGroup} disabled={disabled} onUpdate={policy.onUpdate}
-          onBack={singleGroup ? undefined : back} onDone={onClose} queueing={queueing} liveModelSwitch={liveModelSwitch} saving={saving} />
-        {singleGroup ? resetAll : null}
+          onBack={singleGroup ? undefined : back} onDone={onClose} queueing={queueing} liveModelSwitch={liveModelSwitch} saving={saving}
+          headingAction={singleGroup ? resetAll : null} />
       </div>
     );
   }
@@ -364,7 +364,7 @@ export function ComposerModelPolicyMenu({ policy, queueing, liveModelSwitch, onC
 
   return (
     <div ref={listRef} className="composer-model-policy" data-display="groups" data-level="list" onKeyDown={moveFocus}>
-      <PolicyHeading title={translate('chat.policyGroups')} queueing={queueing} liveModelSwitch={liveModelSwitch} saving={saving} />
+      <PolicyHeading title={translate('chat.policyGroups')} queueing={queueing} liveModelSwitch={liveModelSwitch} saving={saving} action={resetAll} />
       <PolicyNotices policy={policy} />
       {searchable ? (
         <div className="composer-policy-search">
@@ -379,13 +379,9 @@ export function ComposerModelPolicyMenu({ policy, queueing, liveModelSwitch, onC
 
         </div>
       ) : null}
-      <div className="composer-policy-section">
-        <span>{translate('chat.policyGroupsHeading')}</span>
-        {searchable && needle ? (
-          <span>{translate('chat.policySearchCount', { value1: visible.length, value2: groups.length })}</span>
-        ) : <span>{groups.length}</span>}
-        {resetAll}
-      </div>
+      {searchable && needle ? (
+        <p className="composer-policy-section" role="status">{translate('chat.policySearchCount', { value1: visible.length, value2: groups.length })}</p>
+      ) : null}
       <div className="composer-policy-groups">
         {visible.map((group) => (
           <GroupRow key={group.id} group={group} isEntry={group.id === entryGroupId} onOpen={() => setOpenGroupId(group.id)} />

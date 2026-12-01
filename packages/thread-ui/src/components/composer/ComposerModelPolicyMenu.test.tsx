@@ -129,7 +129,7 @@ describe('ComposerModelPolicyMenu', () => {
     expect(rows('menuitem')[0]?.textContent).toContain('Entry · chat');
     expect(rows('menuitem')[0]?.textContent).toContain('Answers your messages · default Alpha Large · high');
     expect(rows('menuitem')[1]?.textContent).toContain('Default');
-    expect(byText('Reset all')).toBeDefined();
+    expect(byText('Reset all')?.closest('.composer-model-menu-heading')?.textContent).toContain('Model groups');
   });
 
   it('pins the entry group above custom helpers and resets all groups to agent defaults', () => {
@@ -150,7 +150,8 @@ describe('ComposerModelPolicyMenu', () => {
   it('shows a single checked model and marks the default reasoning effort', () => {
     const { onUpdate } = render({ view: policyView(), display: 'groups' });
     act(() => rows('menuitem')[0]!.click());
-    expect(document.querySelector('.composer-policy-title')?.textContent).toContain('planning · 2 roles');
+    expect(document.querySelector('.composer-policy-title')?.textContent).toContain('Planning description');
+    expect(document.querySelector('.composer-policy-title code')).toBeNull();
     expect(rows().map((entry) => [entry.textContent, entry.getAttribute('aria-checked')])).toEqual([
       ['Alpha LargeDefault', 'true'],
       ['Beta Small', 'false'],

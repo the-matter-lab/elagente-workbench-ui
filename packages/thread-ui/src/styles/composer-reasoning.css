@@ -251,7 +251,7 @@
   font-size: 12px;
 }
 .composer-policy-single-model > :last-child { color: var(--theme-fg-muted); }
-.composer-policy-section > .composer-policy-reset { border: 0; margin: 0 0 0 auto; padding: 0; }
+.composer-model-menu-heading > .composer-policy-reset { border: 0; margin: 0 0 0 auto; padding: 0; }
 .composer-reasoning-stops small { color: var(--theme-fg-muted); font-size: inherit; }
 .composer-policy-tag {
   border: 1px solid var(--theme-accent-border, var(--theme-border));
@@ -376,7 +376,7 @@
   font-size: 10.5px;
   overflow-wrap: anywhere;
 }
-.composer-policy-title > span:not(.composer-policy-row-title) { color: var(--theme-fg-muted); font-size: 11px; line-height: 15px; }
+.composer-policy-title > span:not(.composer-policy-row-title, .composer-policy-entry-tag) { color: var(--theme-fg-muted); font-size: 11px; line-height: 15px; }
 :is(.composer-policy-back, .composer-policy-done, .composer-policy-link, .composer-policy-filter, .composer-policy-reset):focus-visible {
   outline: 2px solid var(--theme-focus-ring, var(--theme-accent-border));
   outline-offset: 1px;
@@ -394,3 +394,5 @@
   .composer-policy-filter { height: 40px; }
   .thread-ui-shell .composer-model-policy :is([role='menuitem'], [role='menuitemradio']) { min-height: 44px; font-size: 13px; }
 }
+
+.composer-policy-group-row .composer-policy-row-title { font-weight: 600; }
