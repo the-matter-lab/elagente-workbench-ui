@@ -17,7 +17,7 @@ import { Check, ChevronDown, Send, Target } from 'lucide-react';
 import { useThemeFeature } from '../themeHooks';
 import { ComposerReasoningSlider } from './ComposerReasoningSlider';
 import { ComposerModelPolicyMenu } from './ComposerModelPolicyMenu';
-import { isCustomSelection, modelDisplayName, overrideCount, presetLabel, type ComposerModelPolicyProps } from './modelPolicy';
+import { entryModelGroup, hasGroupChanges, isCustomSelection, modelDisplayName, overrideCount, presetLabel, type ComposerModelPolicyProps, type ModelPolicyGroupDto } from './modelPolicy';
 
 /** Send, but later: an up arrow with a small clock. */
 function SendLaterIcon() {
@@ -122,25 +122,26 @@ export function ComposerSettingsToolbar({
     translate('chat.selectModel');
   const supportsEffort = supportedEfforts.length > 0;
   const effortLabel = formatReasoningEffortLabel(reasoningEffort);
-  // With a group policy the chip never names one model: it shows the preset,
-  // or the custom selection and its override count.
   const policyView = modelPolicy?.view ?? null;
+  const entryGroup = policyView ? entryModelGroup(policyView) : undefined;
   const policyCustom = policyView ? isCustomSelection(policyView) : false;
   const policyOverrides = policyView ? overrideCount(policyView) : 0;
+  const groupLabel = (group: ModelPolicyGroupDto) => {
+    const {model, reasoningEffort} = group.effectiveSelection;
+    const option = group.models.find((entry) => entry.model === model);
+    const name = modelDisplayName(group.models, model);
+    return reasoningEffort != null || option?.supportedReasoningEfforts.length
+      ? `${name} · ${formatReasoningEffortLabel(reasoningEffort)}`
+      : name;
+  };
   const policyLabel = !modelPolicy ? null : !policyView
     ? translate(modelPolicy.error ? 'chat.policyUnavailable' : 'chat.policyLoading')
-    : policyCustom ? translate('chat.policyCustom') : presetLabel(policyView);
+    : entryGroup ? groupLabel(entryGroup) : policyCustom ? translate('chat.policyCustom') : presetLabel(policyView);
   const policyDetail = policyView && modelPolicy?.confirmationRequired
     ? translate('chat.policyConfirm')
-    : policyView && policyCustom
-    ? policyOverrides ? translate('chat.policyOverrideCount', { count: policyOverrides }) : translate('chat.policyNoOverrides')
     : null;
-  const policyTitle = policyView && policyCustom
-    ? [policyLabel, ...policyView.groups.filter((group) => policyView.overrides[group.id]).map((group) => {
-        const value = policyView.overrides[group.id]!;
-        const option = group.models.find((entry) => entry.model === value.model);
-        return `${group.label}: ${modelDisplayName(group.models, value.model)}${option?.supportedReasoningEfforts.length ? ` · ${formatReasoningEffortLabel(value.reasoningEffort)}` : ''}`;
-      })].join('\n')
+  const policyTitle = policyView && entryGroup
+    ? policyView.groups.map((group) => `${group.label}: ${groupLabel(group)}`).join('\n')
     : policyLabel ?? '';
   // ElAgente: the context row and its title text show only when the host reports a
   // usable context reading; otherwise they are omitted, never "— / —" or "unavailable".
@@ -179,7 +180,8 @@ export function ComposerSettingsToolbar({
           title={policyLabel != null
             ? `${policyTitle}${policyDetail && !policyOverrides ? `\n${policyDetail}` : ''}${hasContext ? `\n${modelContextTitle}` : ''}`
             : `${selectedModelLabel}${supportsEffort ? ` · ${effortLabel}` : ''}${hasContext ? `\n${modelContextTitle}` : ''}`}
-          data-model-policy={modelPolicy ? (policyCustom ? 'custom' : 'preset') : undefined}
+          data-entry-model={entryGroup ? true : undefined}
+          data-model-policy={modelPolicy ? (entryGroup ? hasGroupChanges(entryGroup) : policyCustom) ? 'custom' : 'preset' : undefined}
           className="composer-model-label flex flex-col items-center justify-center whitespace-nowrap px-1 text-xs text-stone-400"
         >
           {modelAvatar && agent ? (

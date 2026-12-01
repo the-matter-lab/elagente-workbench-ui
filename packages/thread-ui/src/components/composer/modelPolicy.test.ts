@@ -4,7 +4,6 @@ import type { ModelOptionDto } from '@remote-codex/shared';
 import {
   effortForModelSwitch,
   resetAllOverrides,
-  selectCustom,
   selectPreset,
   setGroupSelection,
   type ModelPolicyGroupDto,
@@ -35,13 +34,13 @@ const view: ModelPolicyViewDto = {
 describe('model policy selections', () => {
   it('keeps saved overrides, without settings, when a preset is chosen', () => {
     expect(selectPreset(view, 'defaults')).toEqual({ presetId: 'defaults', overrides: { g2: { model: 'm9', reasoningEffort: null } } });
-    expect(selectCustom(view).presetId).toBeNull();
   });
 
-  it('activates the custom selection when a group is edited', () => {
-    expect(setGroupSelection(view, 'g1', { model: 'm2', reasoningEffort: 'minimal' })).toEqual({
+  it('keeps the other effective groups when editing a preset', () => {
+    const selected = { ...view, groups: [group, { ...group, id: 'g3', effectiveSelection: { model: 'm3', reasoningEffort: null } }] };
+    expect(setGroupSelection(selected, 'g1', { model: 'm2', reasoningEffort: 'minimal' })).toEqual({
       presetId: null,
-      overrides: { g1: { model: 'm2', reasoningEffort: 'minimal' }, g2: { model: 'm9', reasoningEffort: null } },
+      overrides: { g1: { model: 'm2', reasoningEffort: 'minimal' }, g3: { model: 'm3', reasoningEffort: null } },
     });
   });
 
@@ -51,8 +50,8 @@ describe('model policy selections', () => {
     expect(setGroupSelection(custom, 'g1', null).overrides).not.toHaveProperty('g1');
   });
 
-  it('resets all overrides to the first declared preset', () => {
-    expect(resetAllOverrides(view)).toEqual({ presetId: 'defaults', overrides: {} });
+  it('resets all overrides to agent-defaults even when another preset comes first', () => {
+    expect(resetAllOverrides()).toEqual({ presetId: 'agent-defaults', overrides: {} });
   });
 
   it('keeps an effort only where the next model offers it, and never guesses', () => {

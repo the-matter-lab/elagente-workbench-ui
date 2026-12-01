@@ -34,6 +34,7 @@ export interface ModelPolicyViewDto {
   version: number;
   revision: string;
   policyRevision: string;
+  entryGroup?: string;
   /** A declared preset, or null for the custom group selection. */
   presetId: string | null;
   overrides: Record<string, ModelPolicySelectionDto>;
@@ -79,6 +80,16 @@ export function presetLabel(view: ModelPolicyViewDto, presetId = view.presetId) 
   return view.presets.find((preset) => preset.id === presetId)?.label ?? presetId ?? '';
 }
 
+export function entryModelGroup(view: ModelPolicyViewDto) {
+  return view.groups.find((group) => group.id === view.entryGroup) ??
+    (view.groups.length === 1 ? view.groups[0] : undefined);
+}
+
+export function hasGroupChanges(group: ModelPolicyGroupDto) {
+  return group.effectiveSelection.model !== group.defaultSelection.model ||
+    group.effectiveSelection.reasoningEffort !== group.defaultSelection.reasoningEffort;
+}
+
 export function modelDisplayName(
   models: ModelOptionDto[],
   model: string | null | undefined,
@@ -100,11 +111,6 @@ export function selectPreset(view: ModelPolicyViewDto, presetId: string): ModelP
   return { presetId, overrides: plainOverrides(view.overrides) };
 }
 
-/** Restore the saved group overrides. */
-export function selectCustom(view: ModelPolicyViewDto): ModelPolicyUpdateSelection {
-  return { presetId: null, overrides: plainOverrides(view.overrides) };
-}
-
 /** Edit one group: always activates the custom selection. A selection equal
     to the group default is stored as inheritance, not as an override. */
 export function setGroupSelection(
@@ -112,7 +118,11 @@ export function setGroupSelection(
   groupId: string,
   selection: { model: string; reasoningEffort: ReasoningEffortDto | null } | null,
 ): ModelPolicyUpdateSelection {
-  const overrides = plainOverrides(view.overrides);
+  // Editing a preset carries forward the other groups' effective choices.
+  const current = isCustomSelection(view) ? view.overrides : Object.fromEntries(
+    view.groups.filter(hasGroupChanges).map((group) => [group.id, group.effectiveSelection]),
+  );
+  const overrides = plainOverrides(current);
   const group = view.groups.find((entry) => entry.id === groupId);
   const inherits = !selection || (group &&
     group.defaultSelection.model === selection.model &&
@@ -122,19 +132,9 @@ export function setGroupSelection(
   return { presetId: null, overrides };
 }
 
-/** Delete every saved override and return to the first declared preset. */
-export function resetAllOverrides(view: ModelPolicyViewDto): ModelPolicyUpdateSelection {
-  return { presetId: view.presets[0]?.id ?? null, overrides: {} };
-}
-
-/** A saved override that applies now (custom selection), as opposed to one
-    kept while a preset suspends it. */
-export function activeOverride(view: ModelPolicyViewDto, groupId: string) {
-  return isCustomSelection(view) ? view.overrides[groupId] ?? null : null;
-}
-
-export function suspendedOverride(view: ModelPolicyViewDto, groupId: string) {
-  return isCustomSelection(view) ? null : view.overrides[groupId] ?? null;
+/** Delete every override and select the agent's group defaults. */
+export function resetAllOverrides(): ModelPolicyUpdateSelection {
+  return { presetId: 'agent-defaults', overrides: {} };
 }
 
 /** The effort to keep when a group switches model: the current effort if the

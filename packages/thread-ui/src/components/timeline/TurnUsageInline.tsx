@@ -50,7 +50,7 @@ export function TurnUsageInline({
 
   return (
     <span className="thread-turn-usage" data-testid="turn-usage">
-      <span
+      {(!active || knownTurnModel(turn)) ? <span
         className="thread-turn-usage-model"
         title={formatTurnRuntimeSummary(turn)}
       >
@@ -63,7 +63,7 @@ export function TurnUsageInline({
             · {turn.reasoningEffort.trim()}
           </span>
         ) : null}
-      </span>
+      </span> : null}
       {usage ? (
         <span
           className="thread-turn-usage-tokens"

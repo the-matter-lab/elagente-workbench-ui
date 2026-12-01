@@ -10,6 +10,7 @@ export function ComposerReasoningSlider({
   defaultEffort,
   disabled,
   hint,
+  markedDefault,
   uncommitted = false,
   onCommit,
 }: {
@@ -19,6 +20,7 @@ export function ComposerReasoningSlider({
   disabled: boolean;
   /** Muted text after the heading, for example the group's default effort. */
   hint?: string | undefined;
+  markedDefault?: ReasoningEffortDto | null;
   /** No effort is chosen yet: no stop is selected until the user picks one. */
   uncommitted?: boolean;
   onCommit: (effort: ReasoningEffortDto) => void;
@@ -124,6 +126,7 @@ export function ComposerReasoningSlider({
             >
               <i />
               {formatReasoningEffortLabel(entry.reasoningEffort)}
+              {entry.reasoningEffort === markedDefault ? <small> · {translate('chat.policyDefaultTag')}</small> : null}
             </span>
           ))}
         </span>

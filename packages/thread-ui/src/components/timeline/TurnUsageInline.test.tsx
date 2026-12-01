@@ -355,3 +355,16 @@ describe('turn usage in the visible timeline', () => {
     }
   });
 });
+
+it('omits the model label until the active turn has model metadata', () => {
+  const host = document.createElement('div');
+  const root = createRoot(host);
+  try {
+    flushSync(() => root.render(<TurnUsageInline turn={{ ...turn, model: undefined, status: 'inProgress' }} />));
+    expect(host.querySelector('.thread-turn-usage-model')).toBeNull();
+    flushSync(() => root.render(<TurnUsageInline turn={{ ...turn, status: 'inProgress' }} />));
+    expect(host.querySelector('.thread-turn-usage-model')?.textContent).toContain('gpt-6-astra');
+  } finally {
+    act(() => root.unmount());
+  }
+});
