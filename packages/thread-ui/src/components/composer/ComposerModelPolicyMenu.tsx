@@ -57,11 +57,11 @@ function moveFocus(event: KeyboardEvent<HTMLElement>) {
 }
 
 function PolicyHeading({ title, queueing, liveModelSwitch, saving, action }: {
-  title: string; queueing: boolean; liveModelSwitch: boolean; saving: boolean; action?: ReactNode;
+  title?: string; queueing: boolean; liveModelSwitch: boolean; saving: boolean; action?: ReactNode;
 }) {
   return (
     <div className="composer-model-menu-heading flex items-center justify-between gap-3 px-2 py-1 text-xs text-[var(--theme-fg-muted)]">
-      <span>{title}</span>
+      {title ? <span>{title}</span> : null}
       {saving ? (
         <span className="composer-model-menu-note text-[11px]" role="status">{translate('chat.policySaving')}</span>
       ) : queueing ? (
@@ -139,12 +139,8 @@ function GroupRow({ group, isEntry, onOpen }: {
       className={`${ROW} composer-policy-group-row`}>
       <span className="composer-policy-row-copy">
         <strong className="composer-policy-row-title">{group.label}</strong>
-        {isEntry ? <>
-          <EntryGroupTag />
-          <span className="composer-policy-row-detail">{translate('chat.policyEntryChatDetail', {
-            value1: selectionText(group.models, group.defaultSelection),
-          })}</span>
-        </> : null}
+        {isEntry ? <EntryGroupTag /> : null}
+        {group.description ? <span className="composer-policy-row-detail">{group.description}</span> : null}
         <span className="composer-policy-row-detail composer-policy-effective">{selectionText(group.models, group.effectiveSelection)}</span>
       </span>
       <span className="composer-policy-row-status">
@@ -187,30 +183,34 @@ function GroupDetail({ view, group, disabled, onUpdate, onBack, onDone, queueing
       <div className="composer-policy-nav">
         {onBack ? (
           <button ref={backRef} type="button" data-policy-row onClick={onBack} className="composer-policy-back">
-            <ChevronLeft size={14} aria-hidden="true" />{translate('chat.policyAllGroups')}
+            <ChevronLeft size={14} aria-hidden="true" />{translate('chat.policyGroupsHeading')}
           </button>
         ) : null}
         <button type="button" onClick={onDone} className="composer-policy-done">{translate('chat.policyDone')}</button>
       </div>
       <div className="composer-policy-detail-body">
-        <PolicyHeading title={translate('chat.policyGroups')} queueing={queueing} liveModelSwitch={liveModelSwitch} saving={saving} action={headingAction} />
+        {saving || queueing || headingAction ? (
+          <PolicyHeading queueing={queueing} liveModelSwitch={liveModelSwitch} saving={saving} action={headingAction} />
+        ) : null}
         <div className="composer-policy-title" aria-live="polite">
-          <span className="composer-policy-row-title">
-            <strong>{group.label}</strong>
-            {changed ? <span className="composer-policy-tag">{translate('chat.policyCustomTag')}</span> : null}
-          </span>
+          <span className="composer-policy-row-title"><strong>{group.label}</strong></span>
           {group.description ? <span>{group.description}</span> : null}
-          {entryModelGroup(view)?.id === group.id ? <EntryGroupTag /> : null}
         </div>
         <div className="composer-policy-models">
+          <p className="composer-policy-field-heading">{translate('chat.model')}</p>
           <div role="group" aria-label={translate('chat.model')}>
             {group.models.length === 0 ? (
               <p className="composer-policy-notice">{translate('chat.policyNoModels')}</p>
             ) : null}
             {group.models.length === 1 && option ? (
               <p className="composer-policy-single-model">
-                <span>{option.displayName}</span>
-                <span>{translate('chat.policyOnlyModel')}</span>
+                <span className="composer-policy-row-title">
+                  {option.displayName}
+                  {option.model === group.defaultSelection.model ? (
+                    <span className="composer-policy-tag" data-tone="muted">{translate('chat.policyGroupDefaultTag')}</span>
+                  ) : null}
+                </span>
+                <Check size={14} className="shrink-0" aria-hidden="true" />
               </p>
             ) : group.models.map((entry) => (
               <button key={entry.id} type="button" role="menuitemradio" data-policy-row
@@ -229,7 +229,7 @@ function GroupDetail({ view, group, disabled, onUpdate, onBack, onDone, queueing
                 <span className="composer-policy-row-title">
                   {entry.displayName}
                   {entry.model === group.defaultSelection.model ? (
-                    <span className="composer-policy-tag" data-tone="muted">{translate('chat.policyDefaultTag')}</span>
+                    <span className="composer-policy-tag" data-tone="muted">{translate('chat.policyGroupDefaultTag')}</span>
                   ) : null}
                 </span>
                 {entry.model === shownModel ? <Check size={14} className="shrink-0" /> : null}
@@ -240,6 +240,7 @@ function GroupDetail({ view, group, disabled, onUpdate, onBack, onDone, queueing
         {efforts.length > 0 ? (
           <ComposerReasoningSlider
             key={`${group.id}:${shownModel}`}
+            segmented
             efforts={efforts}
             effort={pendingModel ? null : selection.reasoningEffort}
             defaultEffort={pendingModel ? null : option?.defaultReasoningEffort}

@@ -11,6 +11,7 @@ export function ComposerReasoningSlider({
   disabled,
   hint,
   markedDefault,
+  segmented = false,
   uncommitted = false,
   onCommit,
 }: {
@@ -21,6 +22,7 @@ export function ComposerReasoningSlider({
   /** Muted text after the heading, for example the group's default effort. */
   hint?: string | undefined;
   markedDefault?: ReasoningEffortDto | null;
+  segmented?: boolean;
   /** No effort is chosen yet: no stop is selected until the user picks one. */
   uncommitted?: boolean;
   onCommit: (effort: ReasoningEffortDto) => void;
@@ -68,6 +70,24 @@ export function ComposerReasoningSlider({
     setInteracting(false);
     if (uncommitted || chosen.reasoningEffort !== effort) onCommit(chosen.reasoningEffort);
   };
+
+  if (segmented) {
+    return (
+      <section className="composer-reasoning composer-policy-effort" data-uncommitted={uncommitted || undefined}>
+        <p className="composer-policy-field-heading">{translate('chat.policyReasoningEffort')}</p>
+        <div className="composer-policy-effort-options" role="group" aria-label={translate('chat.policyReasoningEffort')}>
+          {options.map((entry, stop) => (
+            <button key={entry.reasoningEffort} type="button" aria-pressed={stop === selection}
+              disabled={disabled} title={entry.description || undefined} onClick={() => choose(stop)}>
+              {formatReasoningEffortLabel(entry.reasoningEffort)}
+              {entry.reasoningEffort === markedDefault ? <small> · {translate('chat.policyEffortDefaultShort')}</small> : null}
+            </button>
+          ))}
+        </div>
+        {uncommitted ? <p className="composer-policy-row-detail" role="status">{translate('chat.chooseEffort')}</p> : null}
+      </section>
+    );
+  }
 
   return (
     <section
@@ -126,7 +146,6 @@ export function ComposerReasoningSlider({
             >
               <i />
               {formatReasoningEffortLabel(entry.reasoningEffort)}
-              {entry.reasoningEffort === markedDefault ? <small> · {translate('chat.policyDefaultTag')}</small> : null}
             </span>
           ))}
         </span>

@@ -244,15 +244,50 @@
 .composer-policy-single-model {
   display: flex;
   justify-content: space-between;
+  align-items: center;
   gap: 8px;
   border-radius: 8px;
   background: var(--theme-hover);
   padding: 8px;
   font-size: 12px;
 }
-.composer-policy-single-model > :last-child { color: var(--theme-fg-muted); }
+.composer-policy-single-model > svg { color: var(--theme-accent-strong, var(--theme-fg)); }
+.composer-policy-field-heading {
+  margin: 0;
+  padding: 8px 8px 4px;
+  color: var(--theme-fg-muted);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.composer-policy-models,
+.composer-policy-effort { border-top: 1px solid var(--theme-border); }
+.composer-policy-effort.composer-reasoning { margin: 6px 0 0; padding: 0 8px 4px; }
+.composer-policy-effort .composer-policy-field-heading { padding-inline: 0; }
+.composer-policy-effort-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 8px;
+  background: var(--theme-hover);
+}
+.composer-policy-effort-options > button {
+  flex: 1 0 auto;
+  border-radius: 6px;
+  padding: 5px 8px;
+  color: var(--theme-fg-muted);
+  font-size: 12px;
+}
+.composer-policy-effort-options > button[aria-pressed='true'] {
+  background: var(--theme-panel, var(--theme-bg));
+  color: var(--theme-fg);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 12%);
+  font-weight: 600;
+}
+.composer-policy-effort-options small { font-size: inherit; }
 .composer-model-menu-heading > .composer-policy-reset { border: 0; margin: 0 0 0 auto; padding: 0; }
-.composer-reasoning-stops small { color: var(--theme-fg-muted); font-size: inherit; }
 .composer-policy-tag {
   border: 1px solid var(--theme-accent-border, var(--theme-border));
   border-radius: 5px;

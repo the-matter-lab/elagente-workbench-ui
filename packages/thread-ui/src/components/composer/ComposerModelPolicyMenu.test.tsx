@@ -127,7 +127,7 @@ describe('ComposerModelPolicyMenu', () => {
     expect(rows()).toHaveLength(0);
     expect(rows('menuitem').map((row) => row.dataset.groupId)).toEqual(['planning', 'helpers']);
     expect(rows('menuitem')[0]?.textContent).toContain('Entry · chat');
-    expect(rows('menuitem')[0]?.textContent).toContain('Answers your messages · default Alpha Large · high');
+    expect(rows('menuitem')[0]?.textContent).toContain('Planning description');
     expect(rows('menuitem')[1]?.textContent).toContain('Default');
     expect(byText('Reset all')?.closest('.composer-model-menu-heading')?.textContent).toContain('Model groups');
   });
@@ -152,13 +152,15 @@ describe('ComposerModelPolicyMenu', () => {
     act(() => rows('menuitem')[0]!.click());
     expect(document.querySelector('.composer-policy-title')?.textContent).toContain('Planning description');
     expect(document.querySelector('.composer-policy-title code')).toBeNull();
+    expect(document.querySelector('.composer-policy-models .composer-policy-field-heading')?.textContent).toBe('Model');
+    expect(document.querySelectorAll('.composer-policy-models .lucide-check')).toHaveLength(1);
     expect(rows().map((entry) => [entry.textContent, entry.getAttribute('aria-checked')])).toEqual([
-      ['Alpha LargeDefault', 'true'],
+      ['Alpha LargeGroup default', 'true'],
       ['Beta Small', 'false'],
       ['Gamma Fixed', 'false'],
     ]);
-    expect(document.querySelector('.composer-reasoning-stops small')?.textContent).toContain('Default');
-    expect(document.activeElement?.textContent).toContain('All groups');
+    expect(document.querySelector('.composer-policy-effort-options small')?.textContent).toContain('def');
+    expect(document.activeElement?.textContent).toBe('Groups');
     // A model without effort metadata takes upstream Auto (null) and activates custom.
     act(() => byText('Gamma Fixed')!.click());
     expect(onUpdate).toHaveBeenLastCalledWith({ presetId: null, overrides: { planning: { model: 'gamma-fixed', reasoningEffort: null } } });
@@ -168,8 +170,9 @@ describe('ComposerModelPolicyMenu', () => {
     const groups = [group('planning', 'Planning', { models: [models[0]!] })];
     render({ view: policyView({ groups }), display: 'groups' });
     expect(rows()).toHaveLength(0);
-    expect(document.querySelector('.composer-policy-single-model')?.textContent).toContain('Only model available');
-    expect(document.querySelector('.composer-reasoning-stops small')?.textContent).toContain('Default');
+    expect(document.querySelector('.composer-policy-single-model')?.textContent).toBe('Alpha LargeGroup default');
+    expect(document.querySelectorAll('.composer-policy-models .lucide-check')).toHaveLength(1);
+    expect(document.querySelector('.composer-policy-effort-options small')?.textContent).toContain('def');
   });
 
   it('waits for an effort when the chosen model does not offer the current one', () => {
@@ -181,9 +184,8 @@ describe('ComposerModelPolicyMenu', () => {
     expect(slider.hasAttribute('data-uncommitted')).toBe(true);
     expect(slider.textContent).toContain('Choose effort');
     expect(rows()[0]?.getAttribute('aria-checked')).toBe('false');
-    const thumb = document.querySelector<HTMLElement>('[role="slider"]')!;
-    act(() => thumb.focus());
-    press(thumb, 'ArrowRight');
+    const firstEffort = slider.querySelector<HTMLButtonElement>('button')!;
+    act(() => firstEffort.click());
     expect(onUpdate).toHaveBeenCalledWith({ presetId: null, overrides: { planning: { model: 'beta-small', reasoningEffort: 'minimal' } } });
   });
 
