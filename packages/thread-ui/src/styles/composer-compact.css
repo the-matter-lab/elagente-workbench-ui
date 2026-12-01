@@ -76,11 +76,12 @@
   flex-wrap: nowrap;
   gap: 8px;
 }
-[data-composer-layout] .composer-model-control { min-width: 0; }
+[data-composer-layout] .composer-model-control { min-width: 0; flex: 0 1 auto; }
 [data-composer-layout] .composer-model-label {
   display: flex;
   flex-direction: row;
   gap: 6px;
+  width: 100%;
   max-width: min(24rem, max(5rem, calc(100cqi - 8rem)));
   height: 36px;
   padding: 0 12px;

@@ -12,11 +12,15 @@ let container: HTMLDivElement | null = null;
 
 function renderMenu({
   open,
+  canPickPhoto,
+  canPickFile,
   onToggle = vi.fn(),
   onPickPhoto = vi.fn(),
   onPickFile = vi.fn(),
 }: {
   open: boolean;
+  canPickPhoto?: boolean;
+  canPickFile?: boolean;
   onToggle?: () => void;
   onPickPhoto?: () => void;
   onPickFile?: () => void;
@@ -29,6 +33,8 @@ function renderMenu({
     root?.render(
       <ComposerAttachmentMenu
         open={open}
+        {...(canPickPhoto !== undefined ? { canPickPhoto } : {})}
+        {...(canPickFile !== undefined ? { canPickFile } : {})}
         iconButtonClassName="icon"
         menuClassName="menu"
         menuItemClassName="item"
@@ -69,6 +75,12 @@ describe('ComposerAttachmentMenu', () => {
     expect(view.querySelector('[data-composer-menu-surface="true"]')).toBeNull();
     view.querySelector<HTMLButtonElement>('[aria-label="Add attachment"]')?.click();
     expect(onToggle).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the upload trigger visible when attachments are unavailable', () => {
+    const view = renderMenu({ open: true, canPickPhoto: false, canPickFile: false });
+    expect(view.querySelector<HTMLButtonElement>('[data-composer-attach]')?.disabled).toBe(true);
+    expect(view.querySelector('[data-composer-menu-surface="true"]')).toBeNull();
   });
 
   it('renders photo and file actions while open', () => {

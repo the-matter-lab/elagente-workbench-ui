@@ -781,12 +781,12 @@
     inset 0 0 0 1px oklch(0.95 0.04 90 / 0.16) !important;
 }
 
-/* Turn navigation above the composer, at its right edge. */
+/* Anchor the navigation directly to the composer frame. */
+.thread-ui-shell .thread-composer-turn-navigation {
+  inset-inline: -1px;
+  bottom: calc(100% + 13px);
+}
 .thread-ui-shell .thread-jump-latest-cluster {
-  position: absolute;
-  right: -1px;
-  bottom: 13px;
-  left: -1px;
   display: flex;
   align-items: center;
   justify-content: flex-end;

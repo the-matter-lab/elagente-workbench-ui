@@ -20,18 +20,6 @@ import { ComposerModelPolicyMenu } from './ComposerModelPolicyMenu';
 import { shortModelName } from '../timeline/TurnModels';
 import { entryModelGroup, hasGroupChanges, isCustomSelection, modelDisplayName, overrideCount, presetLabel, type ComposerModelPolicyProps, type ModelPolicyGroupDto } from './modelPolicy';
 
-/** Send, but later: an up arrow with a small clock. */
-function SendLaterIcon() {
-  return (
-    <svg aria-hidden="true" viewBox="0 0 24 24" className="composer-send-later h-[18px] w-[18px] fill-none stroke-current" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M9 19V5" />
-      <path d="m4 10 5-5 5 5" />
-      <circle cx="17.5" cy="16.5" r="4.5" />
-      <path d="M17.5 14.5v2l1.3 1" />
-    </svg>
-  );
-}
-
 export function ComposerSettingsToolbar({
   openMenu,
   model,
@@ -102,8 +90,7 @@ export function ComposerSettingsToolbar({
 }) {
   useI18n();
   const modelTriggerRef = useRef<HTMLButtonElement>(null);
-  // Theme flags: the harness avatar and a chevron on the model chip, and a
-  // paper plane for sending now. Every theme shows the same three intents.
+  // Theme preferences still apply when the toolbar is used outside chat.
   const modelAvatar = useThemeFeature('composer.modelAvatar');
   const intentIcons = useThemeFeature('composer.intentIcons');
   // The host locked the chat prompt: no send or queue intent, only the reason.
@@ -176,11 +163,7 @@ export function ComposerSettingsToolbar({
           }
           aria-haspopup="menu"
           aria-expanded={openMenu === 'model'}
-          disabled={
-            modelPolicy
-              ? modelControlsDisabled
-              : modelControlsDisabled || settingsBusy || modelOptions.length === 0
-          }
+          disabled={activeView !== 'chat' && (modelControlsDisabled || settingsBusy)}
           onClick={() =>
             onSetOpenMenu((current) => (current === 'model' ? null : 'model'))
           }
@@ -233,6 +216,7 @@ export function ComposerSettingsToolbar({
                 </span>
               ) : null}
             </p>
+            {modelOptions.length === 0 ? <p className="composer-policy-notice">{translate('chat.policyNoModels')}</p> : null}
             {modelOptions.map((entry) => (
               <button
                 key={entry.id}
@@ -296,13 +280,12 @@ export function ComposerSettingsToolbar({
       >
         {goalComposeMode ? (
           <Target aria-hidden="true" className="h-[18px] w-[18px]" strokeWidth={2.2} />
-        ) : sendLater ? (
-          <SendLaterIcon />
-        ) : intentIcons ? (
+        ) : activeView !== 'chat' && intentIcons ? (
           <Send aria-hidden="true" className="composer-send-plane h-[17px] w-[17px]" strokeWidth={2.2} />
         ) : (
           <svg
             aria-hidden="true"
+            data-icon="send-up"
             viewBox="0 0 16 16"
             className="h-4 w-4 fill-none stroke-current"
             strokeWidth="1.8"
