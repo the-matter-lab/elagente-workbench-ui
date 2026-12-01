@@ -784,9 +784,9 @@
 /* Turn navigation above the composer, at its right edge. */
 .thread-ui-shell .thread-jump-latest-cluster {
   position: absolute;
-  right: 4px;
-  bottom: 4px;
-  left: 4px;
+  right: -1px;
+  bottom: 13px;
+  left: -1px;
   display: flex;
   align-items: center;
   justify-content: flex-end;
@@ -800,11 +800,11 @@
   flex: none;
   align-items: center;
   gap: 1px;
-  height: 30px;
+  height: 34px;
   padding: 2px;
-  border: 1px solid color-mix(in srgb, var(--theme-border-strong) 70%, transparent);
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--theme-panel) 84%, transparent);
+  border: 1px solid var(--theme-border);
+  border-radius: 11px;
+  background: var(--theme-panel);
   color: var(--theme-fg-soft);
   -webkit-backdrop-filter: blur(14px) saturate(130%);
   backdrop-filter: blur(14px) saturate(130%);

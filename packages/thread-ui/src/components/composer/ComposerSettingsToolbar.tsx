@@ -17,6 +17,7 @@ import { Check, ChevronDown, Send, Target } from 'lucide-react';
 import { useThemeFeature } from '../themeHooks';
 import { ComposerReasoningSlider } from './ComposerReasoningSlider';
 import { ComposerModelPolicyMenu } from './ComposerModelPolicyMenu';
+import { shortModelName } from '../timeline/TurnModels';
 import { entryModelGroup, hasGroupChanges, isCustomSelection, modelDisplayName, overrideCount, presetLabel, type ComposerModelPolicyProps, type ModelPolicyGroupDto } from './modelPolicy';
 
 /** Send, but later: an up arrow with a small clock. */
@@ -134,9 +135,16 @@ export function ComposerSettingsToolbar({
       ? `${name} · ${formatReasoningEffortLabel(reasoningEffort)}`
       : name;
   };
+  const entryModel = entryGroup?.effectiveSelection.model;
+  const entryModelEffort = entryGroup?.effectiveSelection.reasoningEffort;
+  const entryModelName = entryGroup && entryModel
+    ? entryModel.startsWith('claude-') ? shortModelName(entryModel) : modelDisplayName(entryGroup.models, entryModel)
+    : undefined;
+  const entryHasEffort = entryModelEffort != null || entryGroup?.models.some((option) =>
+    option.model === entryModel && option.supportedReasoningEfforts.length > 0);
   const policyLabel = !modelPolicy ? null : !policyView
     ? translate(modelPolicy.error ? 'chat.policyUnavailable' : 'chat.policyLoading')
-    : entryGroup ? groupLabel(entryGroup) : policyCustom ? translate('chat.policyCustom') : presetLabel(policyView);
+    : entryGroup ? `${entryModelName}${entryHasEffort ? ` · ${formatReasoningEffortLabel(entryModelEffort)}` : ''}` : policyCustom ? translate('chat.policyCustom') : presetLabel(policyView);
   const policyDetail = policyView && modelPolicy?.confirmationRequired
     ? translate('chat.policyConfirm')
     : null;
@@ -187,7 +195,8 @@ export function ComposerSettingsToolbar({
           {modelAvatar && agent ? (
             <span className="matter-thread-avatar composer-model-avatar" data-agent={agent} aria-hidden="true" />
           ) : null}
-          <span className="composer-model-name">{policyLabel ?? selectedModelLabel}</span>
+          <span className="composer-model-name">{entryModelName ?? policyLabel ?? selectedModelLabel}</span>
+          {entryHasEffort ? <span className="composer-model-inline-effort"> · {formatReasoningEffortLabel(entryModelEffort)}</span> : null}
           {policyLabel != null ? (
             policyDetail ? <span className="composer-model-effort composer-model-policy-detail"
               data-tone={modelPolicy?.confirmationRequired ? 'warning' : undefined}>{policyDetail}</span> : null
@@ -195,7 +204,7 @@ export function ComposerSettingsToolbar({
             <span className="composer-model-effort" data-effort={reasoningEffort ?? undefined}
               style={{ '--effort-color': reasoningEffortColor(reasoningEffort) } as CSSProperties}>{effortLabel}</span>
           )}
-          {modelAvatar ? <ChevronDown aria-hidden="true" className="composer-model-chevron" /> : null}
+          {(activeView === 'chat' || modelAvatar) ? <ChevronDown aria-hidden="true" className="composer-model-chevron" /> : null}
         </button>
         {model ? <ContextProgressBar contextUsage={contextUsage} /> : null}
         {openMenu === 'model' && modelPolicy ? (

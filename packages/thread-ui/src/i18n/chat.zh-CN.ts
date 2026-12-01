@@ -44,6 +44,7 @@ export const chatZhCN = {
   "chat.canceling": "正在取消…",
   "chat.cancel": "取消",
   "chat.fullText": "全文",
+  "chat.attachFilesTooltip": "添加文件",
   "chat.addAttachment": "添加附件",
   "chat.photo": "照片",
   "chat.file": "文件",

@@ -8,7 +8,6 @@ import type {
 } from 'react';
 
 import type { AgentSubscriptionUsageDto, PromptAttachmentKindDto } from '@remote-codex/shared';
-import { useCompactComposer } from './useCompactComposer';
 import { InputGroup } from '../graph-ui/InputGroup';
 import { ComposerHiddenAttachmentInputs } from './ComposerHiddenAttachmentInputs';
 import { ComposerJumpLatestButton } from './ComposerJumpLatestButton';
@@ -80,7 +79,6 @@ export function ComposerFrame({
   shellPromptSlot,
 }: ComposerFrameProps) {
   useI18n();
-  const { expanded, focusOwner, ...focusEvents } = useCompactComposer(formRef, activeView === 'chat');
   // The phone dock's status bar shows usage instead.
   const dock = usePhoneDock();
   const invalidAttachmentLimit = activeView === 'chat' && attachmentLimit && attachmentLimit.count > attachmentLimit.max
@@ -97,25 +95,13 @@ export function ComposerFrame({
         fileInputRef={fileInputRef}
         onAppendAttachments={onAppendAttachments}
       />
-      <ComposerJumpLatestButton
-        activeView={activeView}
-        followTail={followTail}
-        onToggleFollow={onToggleFollow}
-        canJumpToPreviousTurn={canJumpToPreviousTurn}
-        onJumpToPreviousTurn={onJumpToPreviousTurn}
-        canJumpToNextTurn={canJumpToNextTurn}
-        onJumpToNextTurn={onJumpToNextTurn}
-      />
-
       {pendingQueueSlot}
 
       <form
         ref={formRef}
-        {...focusEvents}
-        data-composer-focus-owner={focusOwner}
         data-agent={agent}
         data-composer-busy={busy ? 'true' : undefined}
-        data-composer-layout={activeView === 'chat' ? (expanded ? 'expanded' : 'collapsed') : undefined}
+        data-composer-layout={activeView === 'chat' ? 'expanded' : undefined}
         data-testid={activeView === 'chat' ? 'chat-composer' : undefined}
         onSubmit={onSubmit}
         className={formClassName}
@@ -123,6 +109,15 @@ export function ComposerFrame({
         <div
           className={`${shellClassName} relative flex w-full flex-col overflow-visible rounded-[16px] sm:rounded-[18px]`}
         >
+          <ComposerJumpLatestButton
+            activeView={activeView}
+            followTail={followTail}
+            onToggleFollow={onToggleFollow}
+            canJumpToPreviousTurn={canJumpToPreviousTurn}
+            onJumpToPreviousTurn={onJumpToPreviousTurn}
+            canJumpToNextTurn={canJumpToNextTurn}
+            onJumpToNextTurn={onJumpToNextTurn}
+          />
           <InputGroup
             className={inputGroupClassName}
             data-attachment-limit-exceeded={invalidAttachmentLimit ? 'true' : undefined}

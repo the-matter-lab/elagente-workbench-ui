@@ -178,9 +178,10 @@
 [data-composer-layout] .composer-model-label[data-entry-model] {
   border: 1px solid var(--theme-border);
   color: var(--theme-fg);
-  padding-inline: 7px;
 }
 [data-composer-layout] .composer-model-label[data-entry-model][data-model-policy='custom'] {
+  border-color: var(--theme-accent-border, var(--theme-border));
+  background: var(--theme-accent-soft, var(--theme-hover));
   color: var(--theme-accent-strong, var(--theme-fg));
 }
 [data-composer-layout] .composer-model-label[data-entry-model][data-model-policy='custom'] .composer-model-name::before {

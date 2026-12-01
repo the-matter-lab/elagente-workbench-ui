@@ -186,7 +186,7 @@ describe('ComposerSettingsToolbar', () => {
   it('shows the send intent in every theme; Plum Pocket adds the mascot, chevron and a paper plane', () => {
     const classic = renderToolbar({ agent: 'claude', queueing: true });
     expect(classic.querySelector('.composer-model-avatar')).toBeNull();
-    expect(classic.querySelector('.composer-model-chevron')).toBeNull();
+    expect(classic.querySelector('.composer-model-chevron')).not.toBeNull();
     // A running turn means the prompt waits for it, in every theme.
     expect(classic.querySelector('.send-base .composer-send-later')).not.toBeNull();
     expect(classic.querySelector('.send-base')?.getAttribute('aria-label')).toBe('Send after this turn');

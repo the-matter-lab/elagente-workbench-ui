@@ -39,15 +39,25 @@ function buildPromptFragment(
 ) {
   const fragment = document.createDocumentFragment();
 
+  const attachmentRow = document.createElement('span');
+  attachmentRow.className = 'composer-leading-attachments';
+  let atStart = true;
   for (const segment of promptSegments) {
     if (segment.type === 'text') {
+      atStart = false;
       fragment.append(
         document.createTextNode(segment.text === ' ' ? '\u00a0' : segment.text),
       );
       continue;
     }
 
-    fragment.append(createPromptAttachmentToken(segment, attachmentPreviewUrls, suffix, metadata[segment.attachment.clientId]));
+    const token = createPromptAttachmentToken(segment, attachmentPreviewUrls, suffix, metadata[segment.attachment.clientId]);
+    if (atStart) {
+      if (!attachmentRow.parentNode) fragment.append(attachmentRow);
+      attachmentRow.append(token);
+    } else {
+      fragment.append(token);
+    }
   }
 
   return fragment;

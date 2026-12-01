@@ -44,6 +44,7 @@ export const chatEn = {
   "chat.canceling": "Canceling...",
   "chat.cancel": "Cancel",
   "chat.fullText": "Full text",
+  "chat.attachFilesTooltip": "Attach files",
   "chat.addAttachment": "Add attachment",
   "chat.photo": "Photo",
   "chat.file": "File",
