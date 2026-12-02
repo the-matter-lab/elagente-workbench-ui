@@ -70,6 +70,8 @@ try {
       await editor.fill('Inspect this workspace');
       await editor.press('Enter');
       await page.getByRole('button', { name: 'Stop generating', exact: true }).waitFor();
+      assert.equal(await action.evaluate(button => getComputedStyle(button).backgroundColor), 'rgb(209, 213, 219)');
+      assert.equal(await action.evaluate(button => getComputedStyle(button).transitionDuration), '0s');
       assert.deepEqual(await action.boundingBox(), stopBox);
       await screenshot(page, `${label}-chat`);
       if (viewport.width === 1440) {

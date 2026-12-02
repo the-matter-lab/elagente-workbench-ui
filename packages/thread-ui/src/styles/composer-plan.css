@@ -496,22 +496,25 @@
   padding: 0;
   border: 0;
   border-radius: 50%;
-  background-color: #86efac;
-  color: #052e16;
+  background-color: #d1d5db;
+  color: #111111;
   box-shadow: none;
   cursor: pointer;
+}
+
+.thread-ui-shell .thread-composer-primary-action:not([data-send-intent='stop']):enabled {
+  background-color: #86efac;
+  color: #052e16;
   transition: background-color 160ms ease;
 }
 
 .thread-ui-shell .thread-composer-primary-action:disabled {
-  background-color: #e5e7eb;
-  color: #6b7280;
   cursor: not-allowed;
 }
 
-.thread-ui-shell .thread-composer-primary-action[data-send-intent='stop'] {
-  background-color: #d1d5db;
-  color: #111111;
+.thread-ui-shell .thread-composer-primary-action:disabled:not([data-send-intent='stop']) {
+  background-color: #e5e7eb;
+  color: #6b7280;
 }
 
 .thread-ui-shell .thread-composer-primary-action:enabled:hover {
