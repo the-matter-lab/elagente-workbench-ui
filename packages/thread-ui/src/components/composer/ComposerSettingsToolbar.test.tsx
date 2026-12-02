@@ -183,12 +183,12 @@ describe('ComposerSettingsToolbar', () => {
     expect(document.querySelector('.composer-model-menu-note')).toBeNull();
   });
 
-  it('shows the send intent in every theme; Plum Pocket adds the mascot, chevron and a paper plane', () => {
+  it('keeps the up arrow visible across themes and send states', () => {
     const classic = renderToolbar({ agent: 'claude', queueing: true });
     expect(classic.querySelector('.composer-model-avatar')).toBeNull();
-    expect(classic.querySelector('.composer-model-chevron')).toBeNull();
+    expect(classic.querySelector('.composer-model-chevron')).not.toBeNull();
     // A running turn means the prompt waits for it, in every theme.
-    expect(classic.querySelector('.send-base .composer-send-later')).not.toBeNull();
+    expect(classic.querySelector('.send-base [data-icon="send-up"]')).not.toBeNull();
     expect(classic.querySelector('.send-base')?.getAttribute('aria-label')).toBe('Send after this turn');
     expect(classic.querySelector('.send-base')?.getAttribute('title')).toBe('Send after this turn');
     act(() => root?.unmount());
@@ -213,7 +213,7 @@ describe('ComposerSettingsToolbar', () => {
     expect(plum.querySelector('.composer-model-avatar')?.getAttribute('data-agent')).toBe('claude');
     expect(plum.querySelector('.composer-model-chevron')).not.toBeNull();
     const sendLater = plum.querySelector('.send-base');
-    expect(sendLater?.querySelector('.composer-send-later')).not.toBeNull();
+    expect(sendLater?.querySelector('[data-icon="send-up"]')).not.toBeNull();
     expect(sendLater?.getAttribute('data-send-intent')).toBe('queue');
     expect(sendLater?.getAttribute('aria-label')).toBe('Send after this turn');
     expect(sendLater?.getAttribute('title')).toBe('Send after this turn');
@@ -221,7 +221,7 @@ describe('ComposerSettingsToolbar', () => {
     container?.remove();
 
     const idle = renderToolbar({ agent: 'claude' });
-    expect(idle.querySelector('.send-base .composer-send-plane')).not.toBeNull();
+    expect(idle.querySelector('.send-base [data-icon="send-up"]')).not.toBeNull();
   });
 
 

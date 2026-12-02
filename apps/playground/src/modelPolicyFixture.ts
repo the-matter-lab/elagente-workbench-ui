@@ -51,7 +51,7 @@ function buildView(selection: ModelPolicyUpdateSelection, revision: number, coun
     };
   });
   return {
-    version: 2, revision: `fixture-${revision}`, policyRevision: 'fixture-policy',
+    version: 2, revision: `fixture-${revision}`, policyRevision: 'fixture-policy', entryGroup: groups[0]?.id,
     presetId: selection.presetId, overrides: selection.overrides,
     presets: [{ id: 'agent-defaults', label: 'Agent defaults', description: 'Original scientific models and settings.' }],
     groups, recovery: null,

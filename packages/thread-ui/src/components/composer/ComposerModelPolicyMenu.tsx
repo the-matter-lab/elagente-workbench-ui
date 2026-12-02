@@ -1,21 +1,20 @@
-import { Check, ChevronLeft, ChevronRight, Search } from 'lucide-react';
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import { Check, ChevronLeft, ChevronRight, MessageSquare, Search } from 'lucide-react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import type { ReasoningEffortDto } from '@remote-codex/shared';
 
 import { translate, useI18n } from '../../i18n';
 import { formatReasoningEffortLabel } from './composerUtils';
 import { ComposerReasoningSlider } from './ComposerReasoningSlider';
 import {
-  activeOverride,
   effortForModelSwitch,
+  entryModelGroup,
+  hasGroupChanges,
   isCustomSelection,
   modelDisplayName,
   overrideCount,
   resetAllOverrides,
-  selectCustom,
   selectPreset,
   setGroupSelection,
-  suspendedOverride,
   type ComposerModelPolicyProps,
   type ModelPolicyGroupDto,
   type ModelPolicySelectionDto,
@@ -57,12 +56,12 @@ function moveFocus(event: KeyboardEvent<HTMLElement>) {
   rows[next]?.focus();
 }
 
-function PolicyHeading({ title, queueing, liveModelSwitch, saving }: {
-  title: string; queueing: boolean; liveModelSwitch: boolean; saving: boolean;
+function PolicyHeading({ title, queueing, liveModelSwitch, saving, action }: {
+  title?: string; queueing: boolean; liveModelSwitch: boolean; saving: boolean; action?: ReactNode;
 }) {
   return (
-    <p className="composer-model-menu-heading flex items-baseline justify-between gap-3 px-2 py-1 text-xs text-[var(--theme-fg-muted)]">
-      <span>{title}</span>
+    <div className="composer-model-menu-heading flex items-center justify-between gap-3 px-2 py-1 text-xs text-[var(--theme-fg-muted)]">
+      {title ? <span>{title}</span> : null}
       {saving ? (
         <span className="composer-model-menu-note text-[11px]" role="status">{translate('chat.policySaving')}</span>
       ) : queueing ? (
@@ -70,7 +69,8 @@ function PolicyHeading({ title, queueing, liveModelSwitch, saving }: {
           {translate(liveModelSwitch ? 'chat.modelSwitchNextCall' : 'chat.modelSwitchNextTurn')}
         </span>
       ) : null}
-    </p>
+      {action}
+    </div>
   );
 }
 
@@ -97,14 +97,12 @@ function PolicyNotices({ policy }: { policy: ComposerModelPolicyProps }) {
   );
 }
 
-function PresetRows({ view, disabled, onUpdate, withCustom, confirm }: {
-  view: ModelPolicyViewDto; disabled: boolean; withCustom: boolean;
+function PresetRows({ view, disabled, onUpdate, confirm }: {
+  view: ModelPolicyViewDto; disabled: boolean;
   onUpdate: ComposerModelPolicyProps['onUpdate'];
   /** Re-choosing the current selection is an explicit confirmation. */
   confirm: boolean;
 }) {
-  const saved = overrideCount(view);
-  const custom = isCustomSelection(view);
   return (
     <div className="composer-policy-presets">
       {view.presets.map((preset) => (
@@ -119,65 +117,66 @@ function PresetRows({ view, disabled, onUpdate, withCustom, confirm }: {
           {view.presetId === preset.id ? <Check size={14} className="shrink-0" /> : null}
         </button>
       ))}
-      {withCustom && (custom || saved > 0) ? (
-        <button type="button" role="menuitemradio" data-policy-row aria-checked={custom} disabled={disabled}
-          onClick={() => { if (confirm || !custom) onUpdate(selectCustom(view)); }} className={ROW}>
-          <span className="composer-policy-row-copy">
-            <span className="composer-policy-row-title">{translate('chat.policyCustom')}</span>
-            <span className="composer-policy-row-detail">
-              {saved ? translate('chat.policySavedOverrides', { count: saved }) : translate('chat.policyNoOverrides')}
-            </span>
-          </span>
-          {custom ? <Check size={14} className="shrink-0" /> : null}
-        </button>
-      ) : null}
     </div>
   );
 }
 
-function GroupRow({ view, group, onOpen }: {
-  view: ModelPolicyViewDto; group: ModelPolicyGroupDto; onOpen: () => void;
+function EntryGroupTag() {
+  return <span className="composer-policy-tag composer-policy-entry-tag" data-tone="muted">
+    <MessageSquare size={11} aria-hidden="true" />
+    {translate('chat.policyEntryChatTag')}
+  </span>;
+}
+
+function GroupRow({ group, isEntry, onOpen }: {
+  group: ModelPolicyGroupDto; isEntry: boolean; onOpen: () => void;
 }) {
-  const override = activeOverride(view, group.id);
+  const changed = hasGroupChanges(group);
   return (
     <button type="button" role="menuitem" aria-haspopup="menu" data-policy-row data-group-id={group.id}
-      data-overridden={override ? 'true' : undefined} onClick={onOpen}
+      data-entry-group={isEntry || undefined} data-overridden={changed || undefined} onClick={onOpen}
       onKeyDown={(event) => { if (event.key === 'ArrowRight') { event.preventDefault(); onOpen(); } }}
       className={`${ROW} composer-policy-group-row`}>
       <span className="composer-policy-row-copy">
-        <span className="composer-policy-row-title">
-          {group.label}
-          {override ? <span className="composer-policy-tag">{translate('chat.policyOverride')}</span> : null}
-        </span>
-        <span className="composer-policy-row-detail">
-          {selectionText(group.models, group.effectiveSelection)}
-          {override ? (
-            <span className="composer-policy-default">
-              {' '}({translate('chat.policyDefaultIn', { value1: selectionText(group.models, group.defaultSelection) })})
-            </span>
-          ) : null}
-        </span>
+        <strong className="composer-policy-row-title">{group.label}</strong>
+        {isEntry ? <EntryGroupTag /> : null}
+        {group.description ? <span className="composer-policy-row-detail">{group.description}</span> : null}
+        <span className="composer-policy-row-detail composer-policy-effective">{selectionText(group.models, group.effectiveSelection)}</span>
       </span>
-      <ChevronRight size={14} aria-hidden="true" className="shrink-0 text-[var(--theme-fg-muted)]" />
+      <span className="composer-policy-row-status">
+        <span className="composer-policy-tag" data-tone={changed ? undefined : 'muted'}>
+          {translate(changed ? 'chat.policyCustomTag' : 'chat.policyDefaultTag')}
+        </span>
+        <ChevronRight size={14} aria-hidden="true" className="shrink-0 text-[var(--theme-fg-muted)]" />
+      </span>
     </button>
   );
 }
 
-function GroupDetail({ view, group, disabled, onUpdate, onBack, onDone, queueing, liveModelSwitch, saving }: {
+function GroupDetail({ view, group, disabled, onUpdate, onBack, onDone, queueing, liveModelSwitch, saving, headingAction }: {
   view: ModelPolicyViewDto; group: ModelPolicyGroupDto; disabled: boolean;
-  onUpdate: ComposerModelPolicyProps['onUpdate']; onBack: () => void; onDone: () => void;
-  queueing: boolean; liveModelSwitch: boolean; saving: boolean;
+  onUpdate: ComposerModelPolicyProps['onUpdate']; onBack?: () => void; onDone: () => void;
+  queueing: boolean; liveModelSwitch: boolean; saving: boolean; headingAction?: ReactNode;
 }) {
-  const override = activeOverride(view, group.id);
-  const suspended = suspendedOverride(view, group.id);
+  const changed = hasGroupChanges(group);
   // A model whose efforts do not include the current one waits for a choice.
   const [pendingModel, setPendingModel] = useState<string | null>(null);
   useEffect(() => setPendingModel(null), [view.revision]);
   const selection = group.effectiveSelection;
   const shownModel = pendingModel ?? selection.model;
   const option = group.models.find((entry) => entry.model === shownModel);
-  const efforts = option?.supportedReasoningEfforts ?? [];
+  const supportedEfforts = option?.supportedReasoningEfforts ?? [];
   const defaultEffort = group.defaultSelection.reasoningEffort;
+  const markedDefault = shownModel === group.defaultSelection.model ? defaultEffort : undefined;
+  const shownEffort = pendingModel ? null : selection.reasoningEffort;
+  // Keep the configured effort visible when the gateway supplies no editable choices.
+  const shownLevels = ['low', 'medium', 'high', markedDefault, shownEffort].filter(
+    (level, index, levels): level is ReasoningEffortDto => level != null && levels.indexOf(level) === index,
+  );
+  const configuredEfforts = markedDefault || shownEffort
+    ? shownLevels.map((reasoningEffort) => ({ reasoningEffort, description: '' }))
+    : [];
+  const efforts = supportedEfforts.length ? supportedEfforts : configuredEfforts;
   const commit = (model: string, reasoningEffort: ReasoningEffortDto | null) => {
     setPendingModel(null);
     onUpdate(setGroupSelection(view, group.id, { model, reasoningEffort }));
@@ -187,50 +186,52 @@ function GroupDetail({ view, group, disabled, onUpdate, onBack, onDone, queueing
 
   return (
     <div className="composer-policy-detail" onKeyDown={(event) => {
-      if ((event.key === 'ArrowLeft' && !(event.target as HTMLElement).closest('.composer-reasoning')) || event.key === 'Escape') {
+      if (onBack && ((event.key === 'ArrowLeft' && !(event.target as HTMLElement).closest('.composer-reasoning')) || event.key === 'Escape')) {
         event.preventDefault(); event.stopPropagation(); onBack();
       }
     }}>
       <div className="composer-policy-nav">
-        <button ref={backRef} type="button" data-policy-row onClick={onBack} className="composer-policy-back">
-          <ChevronLeft size={14} aria-hidden="true" />{translate('chat.policyAllGroups')}
-        </button>
+        {onBack ? (
+          <button ref={backRef} type="button" data-policy-row onClick={onBack} className="composer-policy-back">
+            <ChevronLeft size={14} aria-hidden="true" />{translate('chat.policyGroupsHeading')}
+          </button>
+        ) : null}
         <button type="button" onClick={onDone} className="composer-policy-done">{translate('chat.policyDone')}</button>
       </div>
       <div className="composer-policy-detail-body">
-        <PolicyHeading title={translate('chat.policyGroups')} queueing={queueing} liveModelSwitch={liveModelSwitch} saving={saving} />
+        {saving || queueing || headingAction ? (
+          <PolicyHeading queueing={queueing} liveModelSwitch={liveModelSwitch} saving={saving} action={headingAction} />
+        ) : null}
         <div className="composer-policy-title" aria-live="polite">
-          <strong>{group.label}</strong>
-          <code title={group.members.join(', ')}>{group.id} · {translate('chat.policyMembers', { count: group.members.length })}</code>
+          <span className="composer-policy-row-title"><strong>{group.label}</strong></span>
           {group.description ? <span>{group.description}</span> : null}
         </div>
-        {suspended ? (
-          <p className="composer-policy-notice" role="status">
-            {translate('chat.policySuspended', { value1: selectionText(group.models, suspended) })}
-          </p>
-        ) : null}
         <div className="composer-policy-models">
-          <div role="group" aria-label={translate('chat.policyUseGroupDefault')}>
-            <button type="button" role="menuitemradio" data-policy-row aria-checked={!override && !pendingModel}
-              disabled={disabled} className={ROW}
-              onClick={() => { setPendingModel(null); if (override) onUpdate(setGroupSelection(view, group.id, null)); }}>
-              <span className="composer-policy-row-copy">
-                <span className="composer-policy-row-title">{translate('chat.policyUseGroupDefault')}</span>
-                <span className="composer-policy-row-detail">{selectionText(group.models, group.defaultSelection)}</span>
-              </span>
-              {!override && !pendingModel ? <Check size={14} className="shrink-0" /> : null}
-            </button>
-          </div>
-          {/* The model rows are their own radio group: the effective model. */}
+          <p className="composer-policy-field-heading">{translate('chat.model')}</p>
           <div role="group" aria-label={translate('chat.model')}>
             {group.models.length === 0 ? (
               <p className="composer-policy-notice">{translate('chat.policyNoModels')}</p>
             ) : null}
-            {group.models.map((entry) => (
+            {group.models.length === 1 && option ? (
+              <p className="composer-policy-single-model">
+                <span className="composer-policy-row-title">
+                  {option.displayName}
+                  {option.model === group.defaultSelection.model ? (
+                    <span className="composer-policy-tag" data-tone="muted">{translate('chat.policyGroupDefaultTag')}</span>
+                  ) : null}
+                </span>
+                <Check size={14} className="shrink-0" aria-hidden="true" />
+              </p>
+            ) : group.models.map((entry) => (
               <button key={entry.id} type="button" role="menuitemradio" data-policy-row
-                aria-checked={entry.model === shownModel} disabled={disabled} className={ROW}
+                aria-checked={entry.model === shownModel} disabled={disabled} className={`${ROW} composer-policy-model-row`}
                 onClick={() => {
-                  if (entry.model === shownModel) return;
+                  if (entry.model === group.defaultSelection.model && entry.model !== shownModel) {
+                    setPendingModel(null);
+                    onUpdate(setGroupSelection(view, group.id, null));
+                    return;
+                  }
+                  if (entry.model === shownModel && !pendingModel) return;
                   const effort = effortForModelSwitch(entry, selection.reasoningEffort ?? null, group);
                   if (effort === undefined) setPendingModel(entry.model);
                   else commit(entry.model, effort);
@@ -238,7 +239,7 @@ function GroupDetail({ view, group, disabled, onUpdate, onBack, onDone, queueing
                 <span className="composer-policy-row-title">
                   {entry.displayName}
                   {entry.model === group.defaultSelection.model ? (
-                    <span className="composer-policy-tag" data-tone="muted">{translate('chat.policyDefaultTag')}</span>
+                    <span className="composer-policy-tag" data-tone="muted">{translate('chat.policyGroupDefaultTag')}</span>
                   ) : null}
                 </span>
                 {entry.model === shownModel ? <Check size={14} className="shrink-0" /> : null}
@@ -249,17 +250,20 @@ function GroupDetail({ view, group, disabled, onUpdate, onBack, onDone, queueing
         {efforts.length > 0 ? (
           <ComposerReasoningSlider
             key={`${group.id}:${shownModel}`}
+            segmented
             efforts={efforts}
-            effort={pendingModel ? null : selection.reasoningEffort}
+            effort={shownEffort}
             defaultEffort={pendingModel ? null : option?.defaultReasoningEffort}
             uncommitted={Boolean(pendingModel)}
-            hint={shownModel === group.defaultSelection.model && defaultEffort
-              ? translate('chat.policyDefaultEffort', { value1: formatReasoningEffortLabel(defaultEffort) })
-              : undefined}
-            disabled={disabled}
+            markedDefault={markedDefault}
+            disabled={disabled || supportedEfforts.length === 0}
             onCommit={(next) => commit(shownModel, next)}
           />
         ) : null}
+        <button type="button" data-policy-row className="composer-policy-reset" disabled={disabled || (!changed && !pendingModel)}
+          onClick={() => { setPendingModel(null); if (changed) onUpdate(setGroupSelection(view, group.id, null)); }}>
+          {translate('chat.policyResetGroup')}
+        </button>
       </div>
     </div>
   );
@@ -277,10 +281,10 @@ export function ComposerModelPolicyMenu({ policy, queueing, liveModelSwitch, onC
   const disabled = saving || Boolean(policy.lockedReason) || !view;
   const [openGroupId, setOpenGroupId] = useState<string | null>(null);
   const [query, setQuery] = useState('');
-  const [onlyOverridden, setOnlyOverridden] = useState(false);
   const restoreFocus = useRef<string | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
-  const openGroup = display === 'groups' ? view?.groups.find((group) => group.id === openGroupId) ?? null : null;
+  const singleGroup = view?.groups.length === 1 ? view.groups[0] : undefined;
+  const openGroup = display === 'groups' ? singleGroup ?? view?.groups.find((group) => group.id === openGroupId) : undefined;
 
   const back = () => { restoreFocus.current = openGroupId; setOpenGroupId(null); };
   const backOnPop = useRef(back);
@@ -311,14 +315,17 @@ export function ComposerModelPolicyMenu({ policy, queueing, liveModelSwitch, onC
   }, [openGroupId]);
 
   const groups = view?.groups ?? [];
+  const entryGroupId = view ? entryModelGroup(view)?.id : undefined;
   const searchable = groups.length > SEARCH_THRESHOLD;
   const needle = query.trim().toLowerCase();
   const visible = useMemo(() => !view ? [] : view.groups.filter((group) => {
-    if (onlyOverridden && !activeOverride(view, group.id)) return false;
     if (!needle) return true;
     return [group.label, group.id, group.description ?? '', modelDisplayName(group.models, group.effectiveSelection.model)]
       .some((value) => value.toLowerCase().includes(needle));
-  }), [view, needle, onlyOverridden]);
+  }).sort((left, right) => {
+    const entryOrder = Number(right.id === entryGroupId) - Number(left.id === entryGroupId);
+    return entryOrder || Number(hasGroupChanges(right)) - Number(hasGroupChanges(left));
+  }), [view, needle, entryGroupId]);
 
   if (!view) {
     return (
@@ -332,12 +339,17 @@ export function ComposerModelPolicyMenu({ policy, queueing, liveModelSwitch, onC
     );
   }
 
+  const canResetAll = view.presetId !== 'agent-defaults' || overrideCount(view) > 0 || Boolean(policy.confirmationRequired);
+  const resetAll = <button type="button" data-policy-row className="composer-policy-reset" disabled={disabled || !canResetAll}
+    onClick={() => policy.onUpdate(resetAllOverrides())}>{translate('chat.policyResetAllGroups')}</button>;
+
   if (openGroup) {
     return (
       <div className="composer-model-policy" data-display={display} data-level="group">
         <PolicyNotices policy={policy} />
         <GroupDetail view={view} group={openGroup} disabled={disabled} onUpdate={policy.onUpdate}
-          onBack={back} onDone={onClose} queueing={queueing} liveModelSwitch={liveModelSwitch} saving={saving} />
+          onBack={singleGroup ? undefined : back} onDone={onClose} queueing={queueing} liveModelSwitch={liveModelSwitch} saving={saving}
+          headingAction={singleGroup ? resetAll : null} />
       </div>
     );
   }
@@ -349,7 +361,7 @@ export function ComposerModelPolicyMenu({ policy, queueing, liveModelSwitch, onC
       <div className="composer-model-policy" data-display="presets" onKeyDown={moveFocus}>
         <PolicyHeading title={translate('chat.policyPresets')} queueing={queueing} liveModelSwitch={liveModelSwitch} saving={saving} />
         <PolicyNotices policy={policy} />
-        <PresetRows view={view} disabled={disabled} onUpdate={policy.onUpdate} withCustom={false} confirm={Boolean(policy.confirmationRequired)} />
+        <PresetRows view={view} disabled={disabled} onUpdate={policy.onUpdate} confirm={Boolean(policy.confirmationRequired)} />
         {custom ? (
           <div className="composer-policy-notice" data-tone="info" role="status">
             <strong>{translate('chat.policyCustomActive')}</strong>
@@ -363,9 +375,8 @@ export function ComposerModelPolicyMenu({ policy, queueing, liveModelSwitch, onC
 
   return (
     <div ref={listRef} className="composer-model-policy" data-display="groups" data-level="list" onKeyDown={moveFocus}>
-      <PolicyHeading title={translate('chat.policyGroups')} queueing={queueing} liveModelSwitch={liveModelSwitch} saving={saving} />
+      <PolicyHeading title={translate('chat.policyGroups')} queueing={queueing} liveModelSwitch={liveModelSwitch} saving={saving} action={resetAll} />
       <PolicyNotices policy={policy} />
-      <PresetRows view={view} disabled={disabled} onUpdate={policy.onUpdate} withCustom confirm={Boolean(policy.confirmationRequired)} />
       {searchable ? (
         <div className="composer-policy-search">
           <label>
@@ -376,39 +387,26 @@ export function ComposerModelPolicyMenu({ policy, queueing, liveModelSwitch, onC
                 if (event.key === 'Enter' && visible[0]) { event.preventDefault(); setOpenGroupId(visible[0].id); }
               }} />
           </label>
-          {custom && saved ? (
-            <button type="button" aria-pressed={onlyOverridden} className="composer-policy-filter"
-              onClick={() => setOnlyOverridden((value) => !value)}>
-              {translate('chat.policyOverrideCount', { count: saved })}
-            </button>
-          ) : null}
+
         </div>
       ) : null}
-      <p className="composer-policy-section">
-        <span>{translate('chat.policyGroupsHeading')}</span>
-        {searchable && needle ? (
-          <span>{translate('chat.policySearchCount', { value1: visible.length, value2: groups.length })}</span>
-        ) : <span>{groups.length}</span>}
-      </p>
+      {searchable && needle ? (
+        <p className="composer-policy-section" role="status">{translate('chat.policySearchCount', { value1: visible.length, value2: groups.length })}</p>
+      ) : null}
       <div className="composer-policy-groups">
         {visible.map((group) => (
-          <GroupRow key={group.id} view={view} group={group} onOpen={() => setOpenGroupId(group.id)} />
+          <GroupRow key={group.id} group={group} isEntry={group.id === entryGroupId} onOpen={() => setOpenGroupId(group.id)} />
         ))}
         {searchable && visible.length === 0 ? (
           <p className="composer-policy-notice">
             {translate('chat.policyNoMatch', { value1: query.trim() })}{' '}
-            <button type="button" className="composer-policy-link" onClick={() => { setQuery(''); setOnlyOverridden(false); }}>
+            <button type="button" className="composer-policy-link" onClick={() => { setQuery(''); }}>
               {translate('chat.policyClearSearch')}
             </button>
           </p>
         ) : null}
       </div>
-      {saved > 0 ? (
-        <button type="button" data-policy-row disabled={disabled} className="composer-policy-reset"
-          onClick={() => policy.onUpdate(resetAllOverrides(view))}>
-          {translate('chat.policyResetAll', { count: saved })}
-        </button>
-      ) : null}
+
     </div>
   );
 }

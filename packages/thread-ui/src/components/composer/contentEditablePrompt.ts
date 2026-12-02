@@ -192,7 +192,7 @@ export function restoreSelectionAfterInsertedAttachments(
     return false;
   }
 
-  const attachmentNode = Array.from(editor.childNodes).find(
+  const attachmentNode = Array.from(editor.querySelectorAll('[data-segment-type="attachment"]')).find(
     (child) =>
       child instanceof HTMLElement &&
       child.dataset.segmentType === 'attachment' &&
@@ -204,11 +204,13 @@ export function restoreSelectionAfterInsertedAttachments(
   }
 
   const range = document.createRange();
-  const trailingNode = attachmentNode.nextSibling;
+  const attachmentRow = attachmentNode.parentElement?.closest('.composer-leading-attachments');
+  const positionNode = attachmentRow && !attachmentNode.nextSibling ? attachmentRow : attachmentNode;
+  const trailingNode = positionNode.nextSibling;
   if (trailingNode?.nodeType === Node.TEXT_NODE) {
     range.setStart(trailingNode, 0);
   } else {
-    range.setStartAfter(attachmentNode);
+    range.setStartAfter(positionNode);
   }
   range.collapse(true);
 

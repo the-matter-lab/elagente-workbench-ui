@@ -38,7 +38,7 @@ function JumpLatestStrip({
   const paneSwitch = usePhoneDock() ? null : split;
 
   return (
-    <div className="pointer-events-none absolute inset-x-0 top-0 z-[90] h-11 -translate-y-full bg-transparent touch-manipulation sm:h-10">
+    <div className="thread-composer-turn-navigation pointer-events-none absolute z-[90] touch-manipulation">
       <div className={`thread-jump-latest-cluster ${paneSwitch ? 'has-pane-switch' : ''}`}>
         {paneSwitch && <div className="thread-jump-panes">
           <WorkbenchPaneSwitchButton target="primary" value={paneSwitch} />

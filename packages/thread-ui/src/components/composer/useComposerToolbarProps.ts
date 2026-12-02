@@ -394,7 +394,7 @@ export function useComposerToolbarProps({
         onSaveRawMcpBlock,
       };
 
-  const attachmentMenuProps: ComposerAttachmentMenuProps | null = isShellView || (attachmentCapabilities && !attachmentCapabilities.files && !attachmentCapabilities.images)
+  const attachmentMenuProps: ComposerAttachmentMenuProps | null = isShellView
     ? null
     : {
         open: openMenu === 'attachments',

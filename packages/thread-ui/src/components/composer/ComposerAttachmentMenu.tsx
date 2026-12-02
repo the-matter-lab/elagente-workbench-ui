@@ -29,6 +29,7 @@ export function ComposerAttachmentMenu({
   useI18n();
   // Rich menus: a paperclip trigger and icon rows.
   const rich = useThemeFeature('composer.richMenus');
+  const attachmentAvailable = canPickPhoto || canPickFile;
   return (
     <div className="relative">
       <InputGroupButton
@@ -36,15 +37,19 @@ export function ComposerAttachmentMenu({
         variant="ghost"
         size="icon-xs"
         data-composer-menu-trigger="true"
+        data-composer-attach="true"
+        aria-haspopup="menu"
+        aria-expanded={attachmentAvailable && open}
+        disabled={!attachmentAvailable}
         aria-label={translate("chat.addAttachment")}
-        title={translate("chat.addAttachment")}
+        title={translate("chat.attachFilesTooltip")}
         onClick={onToggle}
         className={`${iconButtonClassName} h-9 w-9 rounded-full sm:h-8 sm:w-8`}
       >
         {rich ? <Paperclip data-icon="attach" aria-hidden="true" className="h-4 w-4" strokeWidth={2} /> : <PlusIcon />}
       </InputGroupButton>
 
-      {open && (
+      {attachmentAvailable && open && (
         <ComposerMenuSurface
           align="start"
           className={`${menuClassName} w-32 rounded-2xl border bg-stone-900/72 shadow-2xl shadow-stone-950/20`}

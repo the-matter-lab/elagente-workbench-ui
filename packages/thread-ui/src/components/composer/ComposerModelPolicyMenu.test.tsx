@@ -49,7 +49,7 @@ function group(id: string, label: string, overrides: Partial<ModelPolicyGroupDto
 
 function policyView(overrides: Partial<ModelPolicyViewDto> = {}): ModelPolicyViewDto {
   return {
-    version: 2, revision: 'rev-1', policyRevision: 'policy-1', presetId: 'preset-a', overrides: {},
+    version: 2, revision: 'rev-1', policyRevision: 'policy-1', entryGroup: 'planning', presetId: 'preset-a', overrides: {},
     presets: [{ id: 'preset-a', label: 'Preset A', description: 'Author defaults.' }],
     groups: [group('planning', 'Planning'), group('helpers', 'Helpers')],
     recovery: null, ...overrides,
@@ -88,18 +88,19 @@ const byText = (text: string) => [...document.querySelectorAll<HTMLButtonElement
 const press = (target: Element, key: string) => act(() => { target.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true })); });
 
 describe('ComposerModelPolicyMenu', () => {
-  it('summarizes a preset on the chip and never one model name', () => {
+  it('shows the entry group model and effort on the chip', () => {
     render({ view: policyView() }, null);
-    expect(chip().textContent).toBe('Preset A');
+    expect(chip().textContent).toBe('Alpha Large · high');
     expect(chip().textContent).not.toContain('flat-model');
     expect(chip().dataset.modelPolicy).toBe('preset');
   });
 
-  it('summarizes a custom selection with its override count and lists overrides in the title', () => {
-    render({ view: policyView({ presetId: null, overrides: { helpers: { model: 'beta-small', reasoningEffort: 'low' } } }) }, null);
-    expect(chip().textContent).toBe('Custom models1 override');
-    expect(chip().title).toContain('Helpers: Beta Small · low');
-    expect(chip().getAttribute('aria-label')).toBe('Models: Custom models, 1 override');
+  it('updates the chip from the entry group and lists other groups in the title', () => {
+    const main = group('planning', 'Planning', { effectiveSelection: { model: 'beta-small', reasoningEffort: 'low' } });
+    render({ view: policyView({ presetId: null, groups: [main, group('helpers', 'Helpers')] }) }, null);
+    expect(chip().textContent).toBe('Beta Small · low');
+    expect(chip().title).toContain('Helpers: Alpha Large · high');
+    expect(chip().dataset.modelPolicy).toBe('custom');
   });
 
   it('presets display lists only declared presets and never the groups', () => {
@@ -120,46 +121,73 @@ describe('ComposerModelPolicyMenu', () => {
     expect(onUpdate).toHaveBeenCalledWith({ presetId: 'preset-a', overrides: { planning: { model: 'beta-small', reasoningEffort: 'low' } } });
   });
 
-  it('groups display offers presets, Custom with saved overrides, and author groups', () => {
+  it('shows only groups, an Entry · chat chip and Reset all in Groups mode', () => {
     const view = policyView({ overrides: { helpers: { model: 'beta-small', reasoningEffort: 'low' } } });
-    const { onUpdate } = render({ view, display: 'groups' });
-    expect(rows().map((row) => row.textContent)).toEqual(['Preset AAuthor defaults.', 'Custom models1 saved override']);
+    render({ view, display: 'groups' });
+    expect(rows()).toHaveLength(0);
     expect(rows('menuitem').map((row) => row.dataset.groupId)).toEqual(['planning', 'helpers']);
-    // Suspended overrides are not shown as applied.
-    expect(document.querySelector('[data-group-id="helpers"]')?.hasAttribute('data-overridden')).toBe(false);
-    act(() => rows()[1]!.click());
-    expect(onUpdate).toHaveBeenCalledWith({ presetId: null, overrides: { helpers: { model: 'beta-small', reasoningEffort: 'low' } } });
+    expect(rows('menuitem')[0]?.textContent).toContain('Entry · chat');
+    expect(rows('menuitem')[0]?.textContent).toContain('Planning description');
+    expect(rows('menuitem')[1]?.textContent).toContain('Default');
+    expect(byText('Reset all')?.closest('.composer-model-menu-heading')?.textContent).toContain('Model groups');
   });
 
-  it('shows an applied override with its default and resets all overrides explicitly', () => {
+  it('pins the entry group above custom helpers and resets all groups to agent defaults', () => {
     const view = policyView({
       presetId: null,
       overrides: { helpers: { model: 'beta-small', reasoningEffort: 'low' } },
-      groups: [group('planning', 'Planning'), group('helpers', 'Helpers', { isOverridden: true, effectiveSelection: { model: 'beta-small', reasoningEffort: 'low' } })],
+      groups: [group('tools', 'Tools'), group('helpers', 'Helpers', { isOverridden: true, effectiveSelection: { model: 'beta-small', reasoningEffort: 'low' } }), group('planning', 'Planning')],
     });
     const { onUpdate } = render({ view, display: 'groups' });
     const row = document.querySelector('[data-group-id="helpers"]')!;
-    expect(row.textContent).toContain('Override');
-    expect(row.textContent).toContain('Beta Small · low (default Alpha Large · high)');
-    act(() => byText('Reset 1 override')!.click());
-    expect(onUpdate).toHaveBeenCalledWith({ presetId: 'preset-a', overrides: {} });
+    expect(row.textContent).toContain('Custom');
+    expect(row.textContent).toContain('Beta Small · low');
+    expect(rows('menuitem').map((entry) => entry.dataset.groupId)).toEqual(['planning', 'helpers', 'tools']);
+    act(() => byText('Reset all')!.click());
+    expect(onUpdate).toHaveBeenCalledWith({ presetId: 'agent-defaults', overrides: {} });
   });
 
-  it('opens a group with Use group default, the existing model rows and the effort slider', () => {
+  it('shows a single checked model and marks the default reasoning effort', () => {
     const { onUpdate } = render({ view: policyView(), display: 'groups' });
     act(() => rows('menuitem')[0]!.click());
-    expect(document.querySelector('.composer-policy-title')?.textContent).toContain('planning · 2 roles');
+    expect(document.querySelector('.composer-policy-title')?.textContent).toContain('Planning description');
+    expect(document.querySelector('.composer-policy-title code')).toBeNull();
+    expect(document.querySelector('.composer-policy-models .composer-policy-field-heading')?.textContent).toBe('Model');
+    expect(document.querySelectorAll('.composer-policy-models .lucide-check')).toHaveLength(1);
     expect(rows().map((entry) => [entry.textContent, entry.getAttribute('aria-checked')])).toEqual([
-      ['Use group defaultAlpha Large · high', 'true'],
-      ['Alpha LargeDefault', 'true'],
+      ['Alpha LargeGroup default', 'true'],
       ['Beta Small', 'false'],
       ['Gamma Fixed', 'false'],
     ]);
-    expect(document.querySelector('.composer-reasoning-heading')?.textContent).toContain('default high');
-    expect(document.activeElement?.textContent).toContain('All groups');
+    expect(document.querySelector('.composer-policy-effort-options small')?.textContent).toContain('def');
+    expect(document.activeElement?.textContent).toBe('Groups');
     // A model without effort metadata takes upstream Auto (null) and activates custom.
     act(() => byText('Gamma Fixed')!.click());
     expect(onUpdate).toHaveBeenLastCalledWith({ presetId: null, overrides: { planning: { model: 'gamma-fixed', reasoningEffort: null } } });
+  });
+
+  it('opens a single group directly and renders its only model as static text', () => {
+    const groups = [group('planning', 'Planning', { models: [models[0]!] })];
+    render({ view: policyView({ groups }), display: 'groups' });
+    expect(rows()).toHaveLength(0);
+    expect(document.querySelector('.composer-policy-single-model')?.textContent).toBe('Alpha LargeGroup default');
+    expect(document.querySelectorAll('.composer-policy-models .lucide-check')).toHaveLength(1);
+    expect(document.querySelector('.composer-policy-effort-options small')?.textContent).toContain('def');
+  });
+
+  it('shows the configured default when the gateway sends no effort choices', () => {
+    const view = policyView({ groups: [group('planning', 'Planning', {
+      models: [option('alpha-large', 'Alpha Large', [])],
+      defaultSelection: { model: 'alpha-large', reasoningEffort: 'medium' },
+      effectiveSelection: { model: 'alpha-large', reasoningEffort: 'medium' },
+    })] });
+    const { onUpdate } = render({ view, display: 'groups' });
+    const efforts = [...document.querySelectorAll<HTMLButtonElement>('.composer-policy-effort-options button')];
+    expect(efforts.map((button) => button.textContent)).toEqual(['low', 'medium · def', 'high']);
+    expect(efforts[1]?.getAttribute('aria-pressed')).toBe('true');
+    expect(efforts.every((button) => button.disabled)).toBe(true);
+    act(() => efforts[0]?.click());
+    expect(onUpdate).not.toHaveBeenCalled();
   });
 
   it('waits for an effort when the chosen model does not offer the current one', () => {
@@ -171,13 +199,12 @@ describe('ComposerModelPolicyMenu', () => {
     expect(slider.hasAttribute('data-uncommitted')).toBe(true);
     expect(slider.textContent).toContain('Choose effort');
     expect(rows()[0]?.getAttribute('aria-checked')).toBe('false');
-    const thumb = document.querySelector<HTMLElement>('[role="slider"]')!;
-    act(() => thumb.focus());
-    press(thumb, 'ArrowRight');
+    const firstEffort = slider.querySelector<HTMLButtonElement>('button')!;
+    act(() => firstEffort.click());
     expect(onUpdate).toHaveBeenCalledWith({ presetId: null, overrides: { planning: { model: 'beta-small', reasoningEffort: 'minimal' } } });
   });
 
-  it('Use group default removes this group override only', () => {
+  it('Reset group to default removes this group override only', () => {
     const view = policyView({
       presetId: null,
       overrides: { planning: { model: 'beta-small', reasoningEffort: 'low' }, helpers: { model: 'gamma-fixed', reasoningEffort: null } },
@@ -185,7 +212,7 @@ describe('ComposerModelPolicyMenu', () => {
     });
     const { onUpdate } = render({ view, display: 'groups' });
     act(() => rows('menuitem')[0]!.click());
-    act(() => byText('Use group default')!.click());
+    act(() => byText('Reset group to default')!.click());
     expect(onUpdate).toHaveBeenCalledWith({ presetId: null, overrides: { helpers: { model: 'gamma-fixed', reasoningEffort: null } } });
   });
 
@@ -209,7 +236,7 @@ describe('ComposerModelPolicyMenu', () => {
 
   it('asks for an explicit confirmation and treats choosing the current preset as one', () => {
     const { onUpdate } = render({ view: policyView(), confirmationRequired: 'Confirm a preset or group selection before running.' });
-    expect(chip().textContent).toBe('Preset AConfirm models');
+    expect(chip().textContent).toBe('Alpha Large · highConfirm models');
     expect(document.querySelector('.composer-model-policy [data-tone="warning"]')?.textContent).toContain('Confirm a preset');
     act(() => rows()[0]!.click());
     expect(onUpdate).toHaveBeenCalledWith({ presetId: 'preset-a', overrides: {} });

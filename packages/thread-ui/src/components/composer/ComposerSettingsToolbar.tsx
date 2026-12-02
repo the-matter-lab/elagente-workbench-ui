@@ -17,19 +17,8 @@ import { Check, ChevronDown, Send, Target } from 'lucide-react';
 import { useThemeFeature } from '../themeHooks';
 import { ComposerReasoningSlider } from './ComposerReasoningSlider';
 import { ComposerModelPolicyMenu } from './ComposerModelPolicyMenu';
-import { isCustomSelection, modelDisplayName, overrideCount, presetLabel, type ComposerModelPolicyProps } from './modelPolicy';
-
-/** Send, but later: an up arrow with a small clock. */
-function SendLaterIcon() {
-  return (
-    <svg aria-hidden="true" viewBox="0 0 24 24" className="composer-send-later h-[18px] w-[18px] fill-none stroke-current" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M9 19V5" />
-      <path d="m4 10 5-5 5 5" />
-      <circle cx="17.5" cy="16.5" r="4.5" />
-      <path d="M17.5 14.5v2l1.3 1" />
-    </svg>
-  );
-}
+import { shortModelName } from '../timeline/TurnModels';
+import { entryModelGroup, hasGroupChanges, isCustomSelection, modelDisplayName, overrideCount, presetLabel, type ComposerModelPolicyProps, type ModelPolicyGroupDto } from './modelPolicy';
 
 export function ComposerSettingsToolbar({
   openMenu,
@@ -101,8 +90,7 @@ export function ComposerSettingsToolbar({
 }) {
   useI18n();
   const modelTriggerRef = useRef<HTMLButtonElement>(null);
-  // Theme flags: the harness avatar and a chevron on the model chip, and a
-  // paper plane for sending now. Every theme shows the same three intents.
+  // Theme preferences still apply when the toolbar is used outside chat.
   const modelAvatar = useThemeFeature('composer.modelAvatar');
   const intentIcons = useThemeFeature('composer.intentIcons');
   // The host locked the chat prompt: no send or queue intent, only the reason.
@@ -122,25 +110,33 @@ export function ComposerSettingsToolbar({
     translate('chat.selectModel');
   const supportsEffort = supportedEfforts.length > 0;
   const effortLabel = formatReasoningEffortLabel(reasoningEffort);
-  // With a group policy the chip never names one model: it shows the preset,
-  // or the custom selection and its override count.
   const policyView = modelPolicy?.view ?? null;
+  const entryGroup = policyView ? entryModelGroup(policyView) : undefined;
   const policyCustom = policyView ? isCustomSelection(policyView) : false;
   const policyOverrides = policyView ? overrideCount(policyView) : 0;
+  const groupLabel = (group: ModelPolicyGroupDto) => {
+    const {model, reasoningEffort} = group.effectiveSelection;
+    const option = group.models.find((entry) => entry.model === model);
+    const name = modelDisplayName(group.models, model);
+    return reasoningEffort != null || option?.supportedReasoningEfforts.length
+      ? `${name} · ${formatReasoningEffortLabel(reasoningEffort)}`
+      : name;
+  };
+  const entryModel = entryGroup?.effectiveSelection.model;
+  const entryModelEffort = entryGroup?.effectiveSelection.reasoningEffort;
+  const entryModelName = entryGroup && entryModel
+    ? entryModel.startsWith('claude-') ? shortModelName(entryModel) : modelDisplayName(entryGroup.models, entryModel)
+    : undefined;
+  const entryHasEffort = entryModelEffort != null || entryGroup?.models.some((option) =>
+    option.model === entryModel && option.supportedReasoningEfforts.length > 0);
   const policyLabel = !modelPolicy ? null : !policyView
     ? translate(modelPolicy.error ? 'chat.policyUnavailable' : 'chat.policyLoading')
-    : policyCustom ? translate('chat.policyCustom') : presetLabel(policyView);
+    : entryGroup ? `${entryModelName}${entryHasEffort ? ` · ${formatReasoningEffortLabel(entryModelEffort)}` : ''}` : policyCustom ? translate('chat.policyCustom') : presetLabel(policyView);
   const policyDetail = policyView && modelPolicy?.confirmationRequired
     ? translate('chat.policyConfirm')
-    : policyView && policyCustom
-    ? policyOverrides ? translate('chat.policyOverrideCount', { count: policyOverrides }) : translate('chat.policyNoOverrides')
     : null;
-  const policyTitle = policyView && policyCustom
-    ? [policyLabel, ...policyView.groups.filter((group) => policyView.overrides[group.id]).map((group) => {
-        const value = policyView.overrides[group.id]!;
-        const option = group.models.find((entry) => entry.model === value.model);
-        return `${group.label}: ${modelDisplayName(group.models, value.model)}${option?.supportedReasoningEfforts.length ? ` · ${formatReasoningEffortLabel(value.reasoningEffort)}` : ''}`;
-      })].join('\n')
+  const policyTitle = policyView && entryGroup
+    ? policyView.groups.map((group) => `${group.label}: ${groupLabel(group)}`).join('\n')
     : policyLabel ?? '';
   // ElAgente: the context row and its title text show only when the host reports a
   // usable context reading; otherwise they are omitted, never "— / —" or "unavailable".
@@ -167,11 +163,7 @@ export function ComposerSettingsToolbar({
           }
           aria-haspopup="menu"
           aria-expanded={openMenu === 'model'}
-          disabled={
-            modelPolicy
-              ? modelControlsDisabled
-              : modelControlsDisabled || settingsBusy || modelOptions.length === 0
-          }
+          disabled={activeView !== 'chat' && (modelControlsDisabled || settingsBusy)}
           onClick={() =>
             onSetOpenMenu((current) => (current === 'model' ? null : 'model'))
           }
@@ -179,13 +171,15 @@ export function ComposerSettingsToolbar({
           title={policyLabel != null
             ? `${policyTitle}${policyDetail && !policyOverrides ? `\n${policyDetail}` : ''}${hasContext ? `\n${modelContextTitle}` : ''}`
             : `${selectedModelLabel}${supportsEffort ? ` · ${effortLabel}` : ''}${hasContext ? `\n${modelContextTitle}` : ''}`}
-          data-model-policy={modelPolicy ? (policyCustom ? 'custom' : 'preset') : undefined}
+          data-entry-model={entryGroup ? true : undefined}
+          data-model-policy={modelPolicy ? (entryGroup ? hasGroupChanges(entryGroup) : policyCustom) ? 'custom' : 'preset' : undefined}
           className="composer-model-label flex flex-col items-center justify-center whitespace-nowrap px-1 text-xs text-stone-400"
         >
           {modelAvatar && agent ? (
             <span className="matter-thread-avatar composer-model-avatar" data-agent={agent} aria-hidden="true" />
           ) : null}
-          <span className="composer-model-name">{policyLabel ?? selectedModelLabel}</span>
+          <span className="composer-model-name">{entryModelName ?? policyLabel ?? selectedModelLabel}</span>
+          {entryHasEffort ? <span className="composer-model-inline-effort"> · {formatReasoningEffortLabel(entryModelEffort)}</span> : null}
           {policyLabel != null ? (
             policyDetail ? <span className="composer-model-effort composer-model-policy-detail"
               data-tone={modelPolicy?.confirmationRequired ? 'warning' : undefined}>{policyDetail}</span> : null
@@ -193,7 +187,7 @@ export function ComposerSettingsToolbar({
             <span className="composer-model-effort" data-effort={reasoningEffort ?? undefined}
               style={{ '--effort-color': reasoningEffortColor(reasoningEffort) } as CSSProperties}>{effortLabel}</span>
           )}
-          {modelAvatar ? <ChevronDown aria-hidden="true" className="composer-model-chevron" /> : null}
+          {(activeView === 'chat' || modelAvatar) ? <ChevronDown aria-hidden="true" className="composer-model-chevron" /> : null}
         </button>
         {model ? <ContextProgressBar contextUsage={contextUsage} /> : null}
         {openMenu === 'model' && modelPolicy ? (
@@ -222,6 +216,7 @@ export function ComposerSettingsToolbar({
                 </span>
               ) : null}
             </p>
+            {modelOptions.length === 0 ? <p className="composer-policy-notice">{translate('chat.policyNoModels')}</p> : null}
             {modelOptions.map((entry) => (
               <button
                 key={entry.id}
@@ -285,13 +280,12 @@ export function ComposerSettingsToolbar({
       >
         {goalComposeMode ? (
           <Target aria-hidden="true" className="h-[18px] w-[18px]" strokeWidth={2.2} />
-        ) : sendLater ? (
-          <SendLaterIcon />
-        ) : intentIcons ? (
+        ) : activeView !== 'chat' && intentIcons ? (
           <Send aria-hidden="true" className="composer-send-plane h-[17px] w-[17px]" strokeWidth={2.2} />
         ) : (
           <svg
             aria-hidden="true"
+            data-icon="send-up"
             viewBox="0 0 16 16"
             className="h-4 w-4 fill-none stroke-current"
             strokeWidth="1.8"

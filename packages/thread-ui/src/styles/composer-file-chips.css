@@ -74,6 +74,12 @@
 .composer-file-remove > svg { width: 14px; height: 14px; }
 .composer-file-remove:hover { background: var(--theme-hover); color: var(--theme-fg); }
 :root[data-theme-preset='terminal'] .composer-file-chip { border-radius: 0; }
-[data-composer-layout='collapsed'] .composer-file-chip { height: 22px; margin-block: 0; }
+.composer-leading-attachments:has(> .composer-file-chip) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 6px;
+}
+.composer-leading-attachments > .composer-file-chip { margin: 0; }
 [data-composer-layout='collapsed'] .composer-file-remove { height: 20px; }
 [data-composer-layout='collapsed'] .composer-file-thumbnail { width: 16px; height: 16px; }
