@@ -849,10 +849,7 @@
 .matter-notification-summary { margin: 5px 0; color: var(--theme-fg-soft); font-size: 12px; line-height: 1.5; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .thread-ui-shell .matter-workbench .thread-graph-message-time-row .thread-graph-message-time { opacity: 1; color: var(--theme-fg-muted); }
 .thread-ui-shell .matter-workbench .animate-pulse.rounded-full { background: var(--theme-accent-strong); }
-.thread-ui-shell .matter-workbench .thread-graph-composer-stop-button { right: 0 !important; top: 0 !important; width: 32px !important; height: 32px !important; border-radius: 50%; background: color-mix(in srgb, #c83b42 12%, var(--theme-panel)); color: #b62f38; border: 1px solid color-mix(in srgb, #c83b42 30%, var(--theme-border)) !important; box-shadow: none; }
-.thread-ui-shell[data-theme-effective='dark'] .matter-workbench .thread-graph-composer-stop-button { color: #ff9b9f; }
-.thread-ui-shell .matter-workbench .thread-graph-composer-stop-button:hover { background: color-mix(in srgb, #c83b42 22%, var(--theme-panel)); }
-.thread-ui-shell .matter-workbench :is(.thread-graph-composer-stop-button, .thread-graph-composer-send-button) { min-width: 32px !important; min-height: 32px !important; }
+.thread-ui-shell .matter-workbench .thread-graph-composer-send-button { min-width: 32px !important; min-height: 32px !important; }
 .matter-explorer > :last-child {
   flex: 1;
   min-height: 0;

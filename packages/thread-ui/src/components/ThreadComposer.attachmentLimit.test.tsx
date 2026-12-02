@@ -61,13 +61,13 @@ describe('composer attachment limit', () => {
       attachmentLimit: { count, max: 10 },
       draftPrompt: `Keep this draft ${files.map(file => file.placeholder).join(' ')}`, draftAttachments: files, onDraftChange: vi.fn(),
     });
-    const send = host.querySelector<HTMLButtonElement>('button[type="submit"]')!;
+    const send = host.querySelector<HTMLButtonElement>('.thread-composer-primary-action')!;
     expect(send.disabled).toBe(true);
     expect(editor().getAttribute('contenteditable')).toBe('plaintext-only');
     await act(async () => send.click());
     await act(async () => host.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })));
     expect((await pressEnter({ ctrlKey: true })).defaultPrevented).toBe(true);
-    expect((await pressEnter({ ctrlKey: true, shiftKey: true })).defaultPrevented).toBe(true);
+    expect((await pressEnter()).defaultPrevented).toBe(true);
     expect(submit).not.toHaveBeenCalled();
     expect(editor().textContent).toContain('Keep this draft');
     expect(host.querySelectorAll('[data-remove-attachment]')).toHaveLength(count);
@@ -107,13 +107,14 @@ describe('composer attachment limit', () => {
     const onInterrupt = vi.fn();
     function Harness() {
       const [draft, setDraft] = useState({ prompt: files.map(file => file.placeholder).join(' '), attachments: files });
+      const [running, setRunning] = useState(true);
       return <ThreadComposer activeView="chat" onSubmit={submit}
         draftPrompt={draft.prompt} draftAttachments={draft.attachments} onDraftChange={setDraft}
         attachmentLimit={{ count: draft.attachments.length, max: 10 }}
-        canInterrupt threadRunning onInterrupt={onInterrupt} />;
+        canInterrupt={running} threadRunning={running} onInterrupt={() => { onInterrupt(); setRunning(false); }} />;
     }
     await act(async () => root.render(<Harness />));
-    const stop = host.querySelector<HTMLButtonElement>('[aria-label="Stop Current Turn"]')!;
+    const stop = host.querySelector<HTMLButtonElement>('[aria-label="Stop generating"]')!;
     expect(stop.disabled).toBe(false);
     await act(async () => stop.click());
     expect(onInterrupt).toHaveBeenCalledOnce();
@@ -123,7 +124,7 @@ describe('composer attachment limit', () => {
     // Contenteditable changes persist to the controlled host after its debounce.
     await act(async () => { await new Promise(resolve => setTimeout(resolve, 190)); });
     expect(host.querySelector('.composer-attachment-limit-alert')).toBeNull();
-    const send = host.querySelector<HTMLButtonElement>('button[type="submit"]')!;
+    const send = host.querySelector<HTMLButtonElement>('.thread-composer-primary-action')!;
     expect(send.disabled).toBe(false);
     await act(async () => send.click());
     expect(submit).toHaveBeenCalledOnce();
@@ -137,7 +138,7 @@ describe('composer attachment limit', () => {
     const files = attachments(count);
     await render({ attachmentLimit, draftPrompt: `Send these ${files.map(file => file.placeholder).join(' ')}`, draftAttachments: files, onDraftChange: vi.fn() });
     expect(host.querySelector('.composer-attachment-limit-alert')).toBeNull();
-    expect(host.querySelector<HTMLButtonElement>('button[type="submit"]')?.disabled).toBe(false);
+    expect(host.querySelector<HTMLButtonElement>('.thread-composer-primary-action')?.disabled).toBe(false);
     await pressEnter({ ctrlKey: true });
     expect(submit).toHaveBeenCalledOnce();
     expect(submit.mock.calls[0][0].attachments).toHaveLength(count);

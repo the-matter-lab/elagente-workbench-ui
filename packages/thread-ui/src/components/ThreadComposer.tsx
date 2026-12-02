@@ -222,7 +222,7 @@ export interface ThreadComposerProps {
 
 export function ThreadComposer({
   activeView,
-  sendShortcut = 'ctrlEnter',
+  sendShortcut = 'enter',
   edgeToEdgeMobile = false,
   busy = false,
   settingsBusy = false,
@@ -337,6 +337,19 @@ export function ThreadComposer({
     if (openMenu === 'model') modelMenuOpened.current?.();
   }, [openMenu]);
   const submitInFlightRef = useRef(false);
+  const interruptInFlightRef = useRef(false);
+  const isGenerating = activeView === 'chat' && (threadRunning || canInterrupt);
+  const promptDisabled = disabled && !(isGenerating && threadConnected);
+
+  async function stopGenerating() {
+    if (!isGenerating || !canInterrupt || !onInterrupt || interruptInFlightRef.current) return;
+    interruptInFlightRef.current = true;
+    try {
+      await onInterrupt();
+    } finally {
+      interruptInFlightRef.current = false;
+    }
+  }
   const [mcpPanelMode, setMcpPanelMode] = useState<McpPanelMode>('list');
   const slashCapabilities = useMemo(
     () => ({
@@ -763,7 +776,7 @@ export function ThreadComposer({
   }
 
   async function submitPrompt(delivery?: 'steer') {
-    if (submitInFlightRef.current) {
+    if (submitInFlightRef.current || (!isShellView && (isGenerating || busy || disabled))) {
       return;
     }
     // Input events can lead the controlled host render (ELA-229). Validate
@@ -936,7 +949,13 @@ export function ThreadComposer({
   }
 
   function handlePromptKeyDown(event: KeyboardEvent<HTMLDivElement>) {
-    if (event.key === 'Enter' && event.repeat) {
+    if (isGenerating && event.key === 'Escape' && canInterrupt) {
+      event.preventDefault();
+      event.stopPropagation();
+      if (!event.repeat) void stopGenerating();
+      return;
+    }
+    if (event.key === 'Enter' && event.repeat && !event.shiftKey) {
       event.preventDefault();
       return;
     }
@@ -991,7 +1010,7 @@ export function ThreadComposer({
       shiftKey: event.shiftKey,
       altKey: event.altKey,
       sendShortcut: isShellView ? 'ctrlEnter' : sendShortcut,
-      busy,
+      busy: busy || isGenerating,
       disabled,
     });
 
@@ -1018,8 +1037,8 @@ export function ThreadComposer({
     threadConnected,
     busy,
     isShellView,
-    disabled,
-    running: threadRunning || canInterrupt,
+    disabled: promptDisabled,
+    running: isGenerating,
     disabledPlaceholder,
     settingsBusy,
     supportedEffortCount: supportedEfforts.length,
@@ -1052,7 +1071,7 @@ export function ThreadComposer({
   });
   const toolbarProps = useComposerToolbarProps({
     attachmentCapabilities,
-    sendDisabled: !isShellView && !!attachmentLimit && attachmentLimit.count > attachmentLimit.max,
+    sendDisabled: !isShellView && (busy || Boolean(attachmentLimit && attachmentLimit.count > attachmentLimit.max)),
     slashQuery,
     slashActive,
     isShellView,
@@ -1081,7 +1100,7 @@ export function ThreadComposer({
     goalStatus: goalState.data?.status,
     activeView,
     disabled,
-    promptEmpty: !prompt.trim() && attachments.length === 0,
+    promptEmpty: !prompt.trim(),
     model,
     agent,
     modelOptions,
@@ -1194,7 +1213,7 @@ export function ThreadComposer({
     isShellView,
     promptRef,
     prompt,
-    disabled,
+    disabled: promptDisabled,
     promptPlaceholder,
     promptPlaceholderHint,
     canInterrupt,
@@ -1277,9 +1296,8 @@ export function ThreadComposer({
       toolbarSlot={
         <ComposerToolbar
           {...toolbarProps}
-          canInterrupt={!isShellView && canInterrupt}
-          interruptLabel={interruptLabel}
-          onInterrupt={onInterrupt}
+          isGenerating={isGenerating}
+          onInterrupt={canInterrupt && onInterrupt ? stopGenerating : undefined}
         />
       }
       goalSlot={goalSlot}

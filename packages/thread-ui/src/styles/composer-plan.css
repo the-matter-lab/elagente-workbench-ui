@@ -487,15 +487,40 @@
   flex: 0 0 auto;
 }
 
-.thread-ui-shell .thread-graph-composer-stop-button {
-  border-color: rgb(244 63 94 / 0.28) !important;
-  box-shadow: 0 8px 18px rgb(15 23 42 / 0.14);
+.thread-ui-shell .thread-composer-primary-action {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background-color: #86efac;
+  color: #052e16;
+  box-shadow: none;
+  cursor: pointer;
+  transition: background-color 160ms ease;
 }
 
-.thread-ui-shell
-  .thread-graph-composer-prompt-region
-  .thread-graph-composer-stop-button {
-  position: absolute;
+.thread-ui-shell .thread-composer-primary-action:disabled {
+  background-color: #e5e7eb;
+  color: #6b7280;
+  cursor: not-allowed;
+}
+
+.thread-ui-shell .thread-composer-primary-action[data-send-intent='stop'] {
+  background-color: #d1d5db;
+  color: #111111;
+}
+
+.thread-ui-shell .thread-composer-primary-action:enabled:hover {
+  filter: brightness(0.88);
+}
+
+.thread-ui-shell .thread-composer-primary-action:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 3px;
 }
 
 @media (max-width: 639px) {
@@ -536,13 +561,6 @@
     padding-left: 0.5rem !important;
     padding-right: 0.5rem !important;
     font-size: 0.6875rem;
-  }
-
-  .thread-ui-shell .thread-graph-composer-stop-button {
-    top: 0.45rem !important;
-    right: 0.45rem !important;
-    width: 1.8rem !important;
-    height: 1.8rem !important;
   }
 }
 

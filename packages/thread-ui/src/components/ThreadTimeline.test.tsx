@@ -1189,6 +1189,26 @@ describe('ThreadTimeline', () => {
     expect(element.textContent).toContain('11s');
   });
 
+  it.each([false, true])('keeps the streamed reply and marks it Stopped (collapsed: %s)', (collapsed) => {
+    const turn: ThreadTurnDto = {
+      ...completedTurn([{ id: 'prompt', kind: 'userMessage', text: 'Show me the results' }]), status: 'inProgress',
+    };
+    const answer: ThreadTurnDto['items'][number] = { id: 'partial', kind: 'agentMessage', text: 'Here is what I found so far', status: 'running' };
+    const work: ThreadTurnDto['items'][number] = { id: 'work', kind: 'commandExecution', text: 'analyse', status: 'running' };
+    const props = { liveOutput: '', autoCollapseCompletedTurns: collapsed };
+    const element = render(<ThreadTimeline {...props} threadRunning activeTurnId={turn.id} turns={[turn]}
+      liveItems={{ turnId: turn.id, items: [work, answer] }} />);
+    expect(element.textContent).toContain(answer.text);
+    expect(element.querySelector('.thread-stopped-reply')).toBeNull();
+    flushSync(() => root?.render(<ThreadTimeline {...props} threadRunning={false} activeTurnId={null}
+      turns={[{ ...turn, status: 'interrupted' }]} />));
+    const message = element.querySelector('[data-message-id="partial"]')!;
+    const label = element.querySelector('.thread-stopped-reply')!;
+    expect(message.textContent).toContain(answer.text);
+    expect(label.textContent).toBe('Stopped');
+    expect(message.compareDocumentPosition(label) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   it('uses the completion time and labels an interrupted turn', () => {
     const startedAt = new Date(Date.UTC(2026, 6, 3, 20, 10, 0)).toISOString();
     const completedAt = new Date(

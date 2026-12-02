@@ -154,7 +154,7 @@ describe('reading position when the host moves the timeline (ELA-259)', () => {
     scroller.scrollTo(2600);
 
     const workLine = Array.from(host!.querySelectorAll<HTMLElement>('.thread-worked-toggle')).at(-1)!;
-    expect(workLine.textContent).toContain('Interrupted');
+    expect(workLine.closest('[data-turn-status]')?.querySelector('.thread-stopped-reply')?.textContent).toBe('Stopped');
     for (const type of ['pointerover', 'pointerenter', 'mouseover', 'mouseenter', 'pointermove', 'mousemove']) {
       workLine.dispatchEvent(new MouseEvent(type, { bubbles: type !== 'pointerenter' && type !== 'mouseenter' }));
     }

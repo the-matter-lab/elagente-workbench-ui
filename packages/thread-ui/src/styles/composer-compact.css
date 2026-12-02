@@ -96,7 +96,7 @@
 [data-composer-layout] .composer-model-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: 500; }
 [data-composer-layout] .composer-model-inline-effort { flex: none; font-weight: 400; }
 [data-composer-layout] .composer-model-chevron { flex: none; width: 13px; height: 13px; }
-.thread-ui-shell [data-composer-layout] .thread-graph-composer-toolbar :is([data-composer-attach], .thread-graph-composer-send-button, .thread-graph-composer-stop-button) {
+.thread-ui-shell [data-composer-layout] .thread-graph-composer-toolbar :is([data-composer-attach], .thread-graph-composer-send-button) {
   width: 36px !important;
   height: 36px !important;
   min-width: 36px !important;

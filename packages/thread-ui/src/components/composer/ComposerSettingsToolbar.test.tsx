@@ -183,47 +183,25 @@ describe('ComposerSettingsToolbar', () => {
     expect(document.querySelector('.composer-model-menu-note')).toBeNull();
   });
 
-  it('keeps the up arrow visible across themes and send states', () => {
-    const classic = renderToolbar({ agent: 'claude', queueing: true });
+  it('keeps the send icon and button type consistent across themes and idle states', () => {
+    const classic = renderToolbar({ agent: 'claude', promptEmpty: true });
+    const empty = classic.querySelector<HTMLButtonElement>('.thread-composer-primary-action')!;
+    expect(empty.querySelector('path')?.getAttribute('d')).toBe('M12 19V5');
+    expect(empty.getAttribute('aria-label')).toBe('Send message');
+    expect(empty.type).toBe('button');
+    expect(empty.disabled).toBe(true);
     expect(classic.querySelector('.composer-model-avatar')).toBeNull();
-    expect(classic.querySelector('.composer-model-chevron')).not.toBeNull();
-    // A running turn means the prompt waits for it, in every theme.
-    expect(classic.querySelector('.send-base [data-icon="send-up"]')).not.toBeNull();
-    expect(classic.querySelector('.send-base')?.getAttribute('aria-label')).toBe('Send after this turn');
-    expect(classic.querySelector('.send-base')?.getAttribute('title')).toBe('Send after this turn');
-    act(() => root?.unmount());
-    container?.remove();
-
-    const classicIdle = renderToolbar({ agent: 'claude' });
-    expect(classicIdle.querySelector('.send-base path')?.getAttribute('d')).toBe('M8 13V3');
-    expect(classicIdle.querySelector('.send-base')?.getAttribute('aria-label')).toBe('Send Prompt');
-    act(() => root?.unmount());
-    container?.remove();
-
-    const empty = renderToolbar({ agent: 'claude', promptEmpty: true });
-    const emptySend = empty.querySelector<HTMLButtonElement>('.send-base');
-    expect(emptySend?.disabled).toBe(false);
-    expect(emptySend?.getAttribute('aria-disabled')).toBe('true');
-    expect(emptySend?.getAttribute('title')).toBe('Type a message first');
     act(() => root?.unmount());
     container?.remove();
 
     document.documentElement.dataset.themeFeatures = 'composer.modelAvatar composer.intentIcons';
-    const plum = renderToolbar({ agent: 'claude', queueing: true });
+    const plum = renderToolbar({ agent: 'claude' });
     expect(plum.querySelector('.composer-model-avatar')?.getAttribute('data-agent')).toBe('claude');
-    expect(plum.querySelector('.composer-model-chevron')).not.toBeNull();
-    const sendLater = plum.querySelector('.send-base');
-    expect(sendLater?.querySelector('[data-icon="send-up"]')).not.toBeNull();
-    expect(sendLater?.getAttribute('data-send-intent')).toBe('queue');
-    expect(sendLater?.getAttribute('aria-label')).toBe('Send after this turn');
-    expect(sendLater?.getAttribute('title')).toBe('Send after this turn');
-    act(() => root?.unmount());
-    container?.remove();
-
-    const idle = renderToolbar({ agent: 'claude' });
-    expect(idle.querySelector('.send-base [data-icon="send-up"]')).not.toBeNull();
+    const ready = plum.querySelector<HTMLButtonElement>('.thread-composer-primary-action')!;
+    expect(ready.querySelector('[data-icon="send-up"]')).not.toBeNull();
+    expect(ready.title).toBe('Send message');
+    expect(ready.disabled).toBe(false);
   });
-
 
   beforeEach(() => {
     vi.stubGlobal(
@@ -295,26 +273,16 @@ describe('ComposerSettingsToolbar', () => {
     const view = renderToolbar({ disabled: true });
 
     expect(
-      view.querySelector<HTMLButtonElement>('[aria-label="Send Prompt"]')
+      view.querySelector<HTMLButtonElement>('[aria-label="Send message"]')
         ?.disabled,
     ).toBe(true);
-  });
-
-  it('drops the queue intent while a running turn locks the chat prompt (ELA-253)', () => {
-    const view = renderToolbar({ disabled: true, queueing: true });
-    const send = view.querySelector<HTMLButtonElement>('.send-base');
-
-    expect(send?.disabled).toBe(true);
-    expect(send?.getAttribute('data-send-intent')).toBe('send');
-    expect(send?.querySelector('.composer-send-later')).toBeNull();
-    expect(send?.getAttribute('title')).toBe('Send');
   });
 
   it('does not disable the shell send button from chat prompt disabled state', () => {
     const view = renderToolbar({ activeView: 'shell', disabled: true });
 
     expect(
-      view.querySelector<HTMLButtonElement>('[aria-label="Send Prompt"]')
+      view.querySelector<HTMLButtonElement>('button[type="submit"]')
         ?.disabled,
     ).toBe(false);
   });

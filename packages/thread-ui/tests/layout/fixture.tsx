@@ -49,6 +49,7 @@ function Fixture() {
     } : turn),
   } : mockDetail;
   const [agent, setAgent] = useState('Agent Alpha');
+  const [generating, setGenerating] = useState(true);
   const options: MatterWorkbenchOptions = {
     brandName:'ElAgente', hideRail:true, showShortcuts:false, showNotifications:false, showSearch:false,
     threads:mockThreads.map(t => ({key:t.id, title:t.title, subtitle:agent, href:`#${t.id}`, status:t.status, favorite:false})),
@@ -58,7 +59,7 @@ function Fixture() {
   };
   return <PluginProvider builtinPlugins={[]}>
     {unavailable ? <ThreadWorkspaceLayout threads={[]} workbench={{...options, emptyWorkspace:true}} effectiveTheme={theme} themeMode={theme} viewportConstrained currentWorkspaceLabel={agent} globalSettingsContent={<p>Appearance</p>}><div className="fixture-unavailable">Agent paused</div></ThreadWorkspaceLayout> :
-      <ThreadDetailSurface threads={mockThreads} detail={detail} loading={false} error={null} status={mockStatus} capabilities={mockCapabilities} adapter={adapter} currentThreadId={mockDetail.thread.id} currentWorkspaceId={mockDetail.workspace.id} currentWorkspaceLabel={agent} activeView="chat" workbench={options} shellEffectiveTheme={theme} shellThemeMode={theme} onShellThemeModeChange={() => {}} globalSettingsContent={<p>Appearance</p>} composerProps={{disabled:false, draftPrompt:'', model:mockDetail.thread.model, reasoningEffort:mockDetail.thread.reasoningEffort, collaborationMode:mockDetail.thread.collaborationMode, canInterrupt:true, onInterrupt() {}}}/>
+      <ThreadDetailSurface threads={mockThreads} detail={detail} loading={false} error={null} status={mockStatus} capabilities={mockCapabilities} adapter={{...adapter, sendPrompt: () => setGenerating(true)}} currentThreadId={mockDetail.thread.id} currentWorkspaceId={mockDetail.workspace.id} currentWorkspaceLabel={agent} activeView="chat" workbench={options} shellEffectiveTheme={theme} shellThemeMode={theme} onShellThemeModeChange={() => {}} globalSettingsContent={<p>Appearance</p>} composerProps={{disabled:false, draftPrompt:'', model:mockDetail.thread.model, reasoningEffort:mockDetail.thread.reasoningEffort, collaborationMode:mockDetail.thread.collaborationMode, threadRunning:generating, canInterrupt:generating, onInterrupt:() => setGenerating(false)}}/>
     }
   </PluginProvider>;
 }
