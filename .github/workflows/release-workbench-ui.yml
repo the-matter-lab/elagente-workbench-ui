@@ -49,6 +49,7 @@ jobs:
           name: workbench-ui-release-${{ github.sha }}
           path: release
       - name: Publish verified artifacts for the current main commit
+        id: release
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
@@ -64,6 +65,7 @@ jobs:
             [[ "$(jq -r .target_commitish <<< "$existing")" == "$GITHUB_SHA" ]]
             if [[ "$(jq -r .draft <<< "$existing")" == false ]]; then
               echo "Release $tag is already published."
+              printf 'tag=%s\n' "$tag" >> "$GITHUB_OUTPUT"
               exit 0
             fi
           else
@@ -71,3 +73,23 @@ jobs:
           fi
           gh release upload "$tag" release/*.tgz release/workbench-ui-release.json --clobber
           gh release edit "$tag" --draft=false --latest
+          printf 'tag=%s\n' "$tag" >> "$GITHUB_OUTPUT"
+      - name: Create Infra workflow dispatch token
+        id: infra-token
+        if: steps.release.outputs.tag != '' && vars.WORKBENCH_UI_DISPATCH_APP_ID != ''
+        uses: actions/create-github-app-token@v2
+        with:
+          app-id: ${{ vars.WORKBENCH_UI_DISPATCH_APP_ID }}
+          private-key: ${{ secrets.WORKBENCH_UI_DISPATCH_APP_PRIVATE_KEY }}
+          owner: the-matter-lab
+          repositories: el-agente-cloud-infrastructure
+          permission-actions: write
+      - name: Start Infra pin workflow
+        if: steps.infra-token.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ steps.infra-token.outputs.token }}
+          RELEASE_TAG: ${{ steps.release.outputs.tag }}
+        run: |
+          set -euo pipefail
+          jq -n --arg tag "$RELEASE_TAG" '{ref: "dev", inputs: {release_tag: $tag, open_pr: true}}' | \
+            gh api --method POST repos/the-matter-lab/el-agente-cloud-infrastructure/actions/workflows/sync-workbench-ui.yml/dispatches --input -
