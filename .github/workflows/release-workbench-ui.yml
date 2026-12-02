@@ -1,0 +1,95 @@
+name: Release Workbench UI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: node scripts/pack-workbench-release.mjs "$GITHUB_SHA" "$RUNNER_TEMP/workbench-ui-release"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: workbench-ui-release-${{ github.sha }}
+          path: ${{ runner.temp }}/workbench-ui-release
+          if-no-files-found: error
+
+  publish:
+    if: github.repository == 'the-matter-lab/elagente-workbench-ui' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency:
+      group: publish-workbench-ui
+      cancel-in-progress: false
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: workbench-ui-release-${{ github.sha }}
+          path: release
+      - name: Publish verified artifacts for the current main commit
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          tag="elagente-ui-${GITHUB_SHA:0:8}"
+          if [[ "$(gh api "repos/$GH_REPO/git/ref/heads/main" --jq .object.sha)" != "$GITHUB_SHA" ]]; then
+            echo 'A newer commit is on main. Its workflow will publish the next release.'
+            exit 0
+          fi
+          existing=$(gh api --paginate "repos/$GH_REPO/releases?per_page=100" | jq -rs --arg tag "$tag" 'flatten | map(select(.tag_name == $tag)) | first // empty')
+          if [[ -n "$existing" ]]; then
+            [[ "$(jq -r .target_commitish <<< "$existing")" == "$GITHUB_SHA" ]]
+            if [[ "$(jq -r .draft <<< "$existing")" == false ]]; then
+              echo "Release $tag is already published."
+              printf 'tag=%s\n' "$tag" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          else
+            gh release create "$tag" --target "$GITHUB_SHA" --draft --title "Workbench UI ${GITHUB_SHA:0:8}" --generate-notes
+          fi
+          gh release upload "$tag" release/*.tgz release/workbench-ui-release.json --clobber
+          gh release edit "$tag" --draft=false --latest
+          printf 'tag=%s\n' "$tag" >> "$GITHUB_OUTPUT"
+      - name: Create Infra workflow dispatch token
+        id: infra-token
+        if: steps.release.outputs.tag != '' && vars.WORKBENCH_UI_DISPATCH_APP_ID != ''
+        uses: actions/create-github-app-token@v2
+        with:
+          app-id: ${{ vars.WORKBENCH_UI_DISPATCH_APP_ID }}
+          private-key: ${{ secrets.WORKBENCH_UI_DISPATCH_APP_PRIVATE_KEY }}
+          owner: the-matter-lab
+          repositories: el-agente-cloud-infrastructure
+          permission-actions: write
+      - name: Start Infra pin workflow
+        if: steps.infra-token.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ steps.infra-token.outputs.token }}
+          RELEASE_TAG: ${{ steps.release.outputs.tag }}
+        run: |
+          set -euo pipefail
+          jq -n --arg tag "$RELEASE_TAG" '{ref: "dev", inputs: {release_tag: $tag, open_pr: true}}' | \
+            gh api --method POST repos/the-matter-lab/el-agente-cloud-infrastructure/actions/workflows/sync-workbench-ui.yml/dispatches --input -
