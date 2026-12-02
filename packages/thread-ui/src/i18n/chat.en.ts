@@ -608,6 +608,7 @@ export const chatEn = {
   "chat.policyDefaultTag": "Default",
   "chat.policyGroupDefaultTag": "Group default",
   "chat.policyReasoningEffort": "Reasoning effort",
+  "chat.policyEffortAutoOnly": "Auto · No manual effort levels available",
   "chat.policyEffortDefaultShort": "def",
   "chat.policyDefaultIn": "default {{value1}}",
   "chat.policyEntryChatTag": "Entry · chat",

@@ -608,6 +608,7 @@ export const chatZhCN = {
   "chat.policyDefaultTag": "默认",
   "chat.policyGroupDefaultTag": "分组默认",
   "chat.policyReasoningEffort": "推理强度",
+  "chat.policyEffortAutoOnly": "自动 · 无可手动选择的推理强度",
   "chat.policyEffortDefaultShort": "默认",
   "chat.policyDefaultIn": "默认 {{value1}}",
   "chat.policyEntryChatTag": "入口 · 聊天",
