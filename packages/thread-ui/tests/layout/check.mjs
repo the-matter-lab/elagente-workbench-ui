@@ -60,7 +60,7 @@ try {
       assert.equal(stopBox.height, 44);
       await editor.press('Escape');
       assert.equal(await action.getAttribute('aria-label'), 'Send message');
-      await expect(action).toHaveCSS('background-color', 'rgb(134, 239, 172)');
+      await expect(action).toHaveCSS('background-color', 'rgb(209, 213, 219)');
       assert.deepEqual(await action.boundingBox(), stopBox);
       assert.equal(await editor.textContent(), 'Inspect this workspace');
       await editor.fill('');
@@ -68,6 +68,7 @@ try {
       await expect(action).toHaveCSS('background-color', 'rgb(229, 231, 235)');
       assert.deepEqual(await action.boundingBox(), stopBox);
       await editor.fill('Inspect this workspace');
+      await expect(action).toHaveCSS('background-color', 'rgb(209, 213, 219)');
       await editor.press('Enter');
       await page.getByRole('button', { name: 'Stop generating', exact: true }).waitFor();
       assert.equal(await action.evaluate(button => getComputedStyle(button).backgroundColor), 'rgb(209, 213, 219)');

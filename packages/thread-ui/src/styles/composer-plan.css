@@ -503,7 +503,6 @@
 }
 
 .thread-ui-shell .thread-composer-primary-action:not([data-send-intent='stop']):enabled {
-  background-color: #86efac;
   color: #052e16;
   transition: background-color 160ms ease;
 }
