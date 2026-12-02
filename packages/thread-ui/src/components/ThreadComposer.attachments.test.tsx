@@ -203,7 +203,7 @@ describe('composer attachment capability admission', () => {
     const add = host.querySelector<HTMLButtonElement>(
       '[aria-label="Add attachment"]',
     );
-    expect(Boolean(add)).toBe(caps.files || caps.images);
+    expect(add?.disabled).toBe(!caps.files && !caps.images);
     await act(async () => add?.click());
     const labels = [...document.querySelectorAll('button')].map((button) =>
       button.textContent?.trim(),
