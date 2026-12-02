@@ -259,6 +259,11 @@ function GroupDetail({ view, group, disabled, onUpdate, onBack, onDone, queueing
             disabled={disabled || supportedEfforts.length === 0}
             onCommit={(next) => commit(shownModel, next)}
           />
+        ) : option ? (
+          <section className="composer-reasoning composer-policy-effort" aria-label={translate('chat.policyReasoningEffort')}>
+            <p className="composer-policy-field-heading">{translate('chat.policyReasoningEffort')}</p>
+            <p className="composer-policy-row-detail">{translate('chat.policyEffortAutoOnly')}</p>
+          </section>
         ) : null}
         <button type="button" data-policy-row className="composer-policy-reset" disabled={disabled || (!changed && !pendingModel)}
           onClick={() => { setPendingModel(null); if (changed) onUpdate(setGroupSelection(view, group.id, null)); }}>

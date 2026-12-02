@@ -525,7 +525,7 @@ import { TimelineTimeToggle } from './TimelineTimeToggle';
 
 
 
-function collapsedSummaryMessages(entries: TimelineHistoryEntry[], active: boolean) {
+function collapsedSummaryMessages(entries: TimelineHistoryEntry[], showPartialReply: boolean) {
   const itemEntries = entries.filter(
     (entry): entry is TimelineHistoryEntry & { kind: 'item' } =>
       entry.kind === 'item',
@@ -552,7 +552,7 @@ function collapsedSummaryMessages(entries: TimelineHistoryEntry[], active: boole
   // Keep the latest narration visible while working, including during tools or
   // a background wait. Completed background turns require a confirmed final
   // reply; a completed progress item alone is not proof that the turn finished.
-  const summaryAgent = active || !hasBackground
+  const summaryAgent = showPartialReply || !hasBackground
     ? latestAgent
     : (latestAgent?.responsePhase === 'final' ? latestAgent : undefined);
   const hiddenEntries = entries.filter((entry) => {
@@ -803,20 +803,25 @@ export const ThreadTurnRow = memo(function ThreadTurnRow({
   ) : null;
   const collapsedSummary = useMemo(
     () => {
-      const summary = collapsedSummaryMessages(groupedItems, activeForRendering);
+      const summary = collapsedSummaryMessages(groupedItems, activeForRendering || turn.status === 'interrupted');
       return summaryAgentOverride === undefined ? summary : {
         ...summary, summaryAgent: summaryAgentOverride ?? undefined,
         hiddenEntries: groupedItems.filter(entry => entry.kind !== 'item' || entry.item.kind !== 'userMessage'),
       };
     },
-    [groupedItems, activeForRendering, summaryAgentOverride],
+    [groupedItems, activeForRendering, turn.status, summaryAgentOverride],
   );
   const workedLabel = useMemo(
     () => turn.status === 'recovering' ? translate("chat.confirmingStatus") : activeForRendering ? translate("chat.working") : formatWorkedDuration(turn.startedAt, turn.completedAt, mergedItems),
     [activeForRendering, mergedItems, turn.completedAt, turn.startedAt, turn.status, i18nLocale],
   );
+  const stoppedReply = turn.status === 'interrupted' && collapsedSummary.summaryAgent ? (
+    <p className="thread-stopped-reply">
+      <span aria-hidden="true" />{translate('chat.stoppedReply')}
+    </p>
+  ) : null;
   const interruptedLabel =
-    turn.status === 'interrupted' ? (
+    turn.status === 'interrupted' && !stoppedReply ? (
       <span className="thread-graph-worked-interrupted shrink-0 text-[11px]">
         {translate("chat.interrupted")}</span>
     ) : null;
@@ -1022,7 +1027,7 @@ export const ThreadTurnRow = memo(function ThreadTurnRow({
           })}
         </div> : null}
         {/* A finished turn's answer stays below its work, folded or not. */}
-        {finalAnswer ? renderSummaryAgent(finalAnswer) : null}
+        {finalAnswer ? <>{renderSummaryAgent(finalAnswer)}{stoppedReply}</> : null}
         {effectiveCollapsed && !finalAnswer && visibleSummaryAgent && !answerSections?.some(entry => entry.kind === 'item' && entry.item.id === visibleSummaryAgent.id)
           ? renderSummaryAgent(visibleSummaryAgent) : null}
         {effectiveCollapsed && currentOperation ? <div className="tlog-current"><LogRow key={currentOperation.id} item={currentOperation} /></div> : null}
@@ -1052,7 +1057,7 @@ export const ThreadTurnRow = memo(function ThreadTurnRow({
   const turnBody = (
     <GraphChatTurnBody
       footer={footerNode}
-      history={terminalHistoryNode}
+      history={<>{terminalHistoryNode}{stoppedReply}</>}
       liveHookPrompt={liveHookPromptNode}
       liveOutput={liveOutputNode}
       livePlan={displayedLivePlan}

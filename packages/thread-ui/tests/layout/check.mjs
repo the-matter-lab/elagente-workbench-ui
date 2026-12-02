@@ -3,7 +3,7 @@ import {mkdir, writeFile} from 'node:fs/promises';
 import {createRequire} from 'node:module';
 import path from 'node:path';
 const require = createRequire(import.meta.url);
-const {chromium} = require(process.env.PLAYWRIGHT_MODULE || '@playwright/test');
+const {chromium, expect} = require(process.env.PLAYWRIGHT_MODULE || '@playwright/test');
 const output = path.resolve(process.env.LAYOUT_OUTPUT || './layout-evidence');
 await mkdir(output, {recursive:true});
 const browser = await chromium.launch({headless:true});
@@ -33,7 +33,7 @@ try {
       // Explorer starts closed; the desktop checks open it from the top bar.
       if (viewport.width === 1440) {
         await page.getByRole('button', {name:'Toggle Explorer',exact:true}).click();
-        await page.locator('span[title="inspection-result-0.txt"]').waitFor();
+        await page.locator('.workspace-node-label[title="inspection-result-0.txt"]').waitFor();
       }
       await bounded(page, label);
       // Document width cannot detect content clipped inside a bounded pane.
@@ -49,8 +49,31 @@ try {
         assert.ok(field.width > 0 && field.height > 0, `Hidden usage field: ${field.text}`);
         for (const line of field.lines) assert.ok(line.left >= field.left - 1 && line.right <= field.right + 1, `Clipped usage text: ${field.text}`);
       }
-      await visibleControl(page, '.thread-graph-composer-send-button', viewport.height);
-      await visibleControl(page, '.thread-graph-composer-stop-button', viewport.height);
+      const action = page.locator('.thread-composer-primary-action');
+      const editor = page.locator('.thread-graph-composer-input [contenteditable]');
+      await visibleControl(page, '.thread-composer-primary-action', viewport.height);
+      assert.equal(await action.count(), 1);
+      assert.equal(await action.getAttribute('aria-label'), 'Stop generating');
+      await expect(action).toHaveCSS('background-color', 'rgb(209, 213, 219)');
+      const stopBox = await action.boundingBox();
+      assert.equal(stopBox.width, 44);
+      assert.equal(stopBox.height, 44);
+      await editor.press('Escape');
+      assert.equal(await action.getAttribute('aria-label'), 'Send message');
+      await expect(action).toHaveCSS('background-color', 'rgb(209, 213, 219)');
+      assert.deepEqual(await action.boundingBox(), stopBox);
+      assert.equal(await editor.textContent(), 'Inspect this workspace');
+      await editor.fill('');
+      assert.ok(await action.isDisabled());
+      await expect(action).toHaveCSS('background-color', 'rgb(229, 231, 235)');
+      assert.deepEqual(await action.boundingBox(), stopBox);
+      await editor.fill('Inspect this workspace');
+      await expect(action).toHaveCSS('background-color', 'rgb(209, 213, 219)');
+      await editor.press('Enter');
+      await page.getByRole('button', { name: 'Stop generating', exact: true }).waitFor();
+      assert.equal(await action.evaluate(button => getComputedStyle(button).backgroundColor), 'rgb(209, 213, 219)');
+      assert.equal(await action.evaluate(button => getComputedStyle(button).transitionDuration), '0s');
+      assert.deepEqual(await action.boundingBox(), stopBox);
       await screenshot(page, `${label}-chat`);
       if (viewport.width === 1440) {
         const handle = page.getByRole('separator', {name:'Resize Explorer',exact:true});
@@ -91,11 +114,11 @@ try {
         await page.getByRole('button', {name:'Toggle Explorer',exact:true}).click();
         assert.equal(await page.locator('aside.matter-explorer').count(), 0);
         await page.getByRole('button', {name:'Toggle Explorer',exact:true}).click();
-        await page.locator('span[title="inspection-result-0.txt"]').waitFor();
+        await page.locator('.workspace-node-label[title="inspection-result-0.txt"]').waitFor();
       } else {
         // Files open from the phone dock or the top bar ("Toggle Explorer" in both).
         await page.getByRole('button', {name:'Toggle Explorer',exact:true}).click();
-        await page.locator('span[title="inspection-result-0.txt"]').waitFor();
+        await page.locator('.workspace-node-label[title="inspection-result-0.txt"]').waitFor();
         const treeScroll = page.locator('.thread-graph-workspace-tree-scroll');
         await treeScroll.hover();
         await page.mouse.wheel(0, 2200);
@@ -111,7 +134,7 @@ try {
         await page.locator('.thread-graph-composer-input [contenteditable]').waitFor();
         // The Explorer remounts (c29aca5), so the reopened view shows the tree, not the last preview.
         await page.getByRole('button', {name:'Toggle Explorer',exact:true}).click();
-        await page.locator('span[title="inspection-result-0.txt"]').waitFor();
+        await page.locator('.workspace-node-label[title="inspection-result-0.txt"]').waitFor();
         await page.getByRole('button', {name:'Close Explorer',exact:true}).click();
         await page.locator('aside.matter-explorer').waitFor({state:'detached'});
       }
@@ -138,14 +161,12 @@ try {
         await page.evaluate(() => { Object.defineProperty(window.visualViewport,'height',{configurable:true,value:500}); window.visualViewport.dispatchEvent(new Event('resize')); });
         // The composer lifts by the keyboard inset less the phone dock it covers (844 - 500 - 56).
         await page.waitForFunction(() => parseFloat(getComputedStyle(document.querySelector('.thread-graph-composer-host')).bottom) >= 288);
-        await visibleControl(page,'.thread-graph-composer-send-button',500);
-        await visibleControl(page,'.thread-graph-composer-stop-button',500);
+        await visibleControl(page,'.thread-composer-primary-action',500);
         await screenshot(page, `${label}-keyboard-inset`);
         await page.reload();
         await page.setViewportSize({width:390,height:500});
         await page.locator('.thread-graph-composer-input [contenteditable]').fill('Keyboard resize fixture');
-        await visibleControl(page,'.thread-graph-composer-send-button',500);
-        await visibleControl(page,'.thread-graph-composer-stop-button',500);
+        await visibleControl(page,'.thread-composer-primary-action',500);
         await bounded(page,`${label}-keyboard-resized`);
         await screenshot(page, `${label}-keyboard-resized`);
         await page.setViewportSize(viewport);

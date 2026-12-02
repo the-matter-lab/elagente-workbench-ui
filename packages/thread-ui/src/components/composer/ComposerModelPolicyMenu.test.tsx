@@ -190,6 +190,21 @@ describe('ComposerModelPolicyMenu', () => {
     expect(onUpdate).not.toHaveBeenCalled();
   });
 
+  it('keeps the reasoning row visible for a selected non-default model without effort choices', () => {
+    const selection = { model: 'gamma-fixed', reasoningEffort: null };
+    const view = policyView({
+      presetId: null,
+      overrides: { planning: selection },
+      groups: [group('planning', 'Planning', { effectiveSelection: selection, isOverridden: true })],
+    });
+    render({ view, display: 'groups' });
+    expect(byText('Gamma Fixed')?.getAttribute('aria-checked')).toBe('true');
+    const row = document.querySelector('.composer-policy-effort');
+    expect(row?.textContent).toContain('Reasoning effort');
+    expect(row?.textContent).toContain('Auto · No manual effort levels available');
+    expect(row?.querySelector('button')).toBeNull();
+  });
+
   it('waits for an effort when the chosen model does not offer the current one', () => {
     const { onUpdate } = render({ view: policyView(), display: 'groups' });
     act(() => rows('menuitem')[0]!.click());

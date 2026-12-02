@@ -109,6 +109,23 @@
   color: color-mix(in srgb, var(--theme-fg-muted) 82%, #f59e0b 18%);
 }
 
+.thread-ui-shell .thread-stopped-reply {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 4px 0 0;
+  color: var(--theme-fg-muted, #6b7280);
+  font-size: 12px;
+}
+
+.thread-ui-shell .thread-stopped-reply > span {
+  width: 7px;
+  height: 7px;
+  flex-shrink: 0;
+  border-radius: 1px;
+  background: #111111;
+}
+
 .thread-ui-shell .thread-graph-worked-rule {
   background: var(--theme-border);
 }

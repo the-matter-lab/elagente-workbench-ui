@@ -32,8 +32,7 @@ export type ComposerShellToolsPanelProps = ComponentProps<
 >;
 
 export interface ComposerToolbarProps {
-  canInterrupt?: boolean;
-  interruptLabel?: string;
+  isGenerating?: boolean;
   onInterrupt?: (() => Promise<void> | void) | undefined;
   isShellView: boolean;
   canToggleShellView: boolean;
@@ -53,8 +52,7 @@ export interface ComposerToolbarProps {
 }
 
 export function ComposerToolbar({
-  canInterrupt = false,
-  interruptLabel,
+  isGenerating = false,
   onInterrupt,
   isShellView,
   canToggleShellView,
@@ -102,18 +100,10 @@ export function ComposerToolbar({
         )}
       </div>
 
-      <div className="composer-settings flex min-w-0 flex-1 flex-wrap items-center justify-end gap-1.5">
+      <div className="composer-settings flex min-w-0 flex-1 items-end justify-end gap-1.5">
         {!isShellView && settingsToolbarProps ? (
-          <ComposerSettingsToolbar {...settingsToolbarProps} queueing={canInterrupt} beforeSend={canInterrupt ? (
-            <InputGroupButton
-              type="button" variant="ghost" size="icon-xs"
-              aria-label={interruptLabel} title={interruptLabel}
-              onClick={event => { event.preventDefault(); void onInterrupt?.(); }}
-              className="thread-graph-composer-stop-button ui-action-danger h-8 w-8 shrink-0 rounded-full"
-            >
-              <span aria-hidden="true" className="block h-2.5 w-2.5 rounded-[2px] bg-current" />
-            </InputGroupButton>
-          ) : null} />
+          <ComposerSettingsToolbar {...settingsToolbarProps} queueing={isGenerating}
+            isGenerating={isGenerating} onInterrupt={onInterrupt} />
         ) : null}
 
         {isShellView && shellPromptLabel ? (

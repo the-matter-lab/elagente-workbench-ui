@@ -6,7 +6,7 @@ import type {
   ThreadContextUsageDto,
   UpdateThreadSettingsInput,
 } from '@remote-codex/shared';
-import { useRef, type CSSProperties, type ReactNode } from 'react';
+import { useRef, type CSSProperties } from 'react';
 
 import { InputGroupButton } from '../graph-ui/InputGroup';
 import type { SettingsMenu } from './types';
@@ -43,12 +43,14 @@ export function ComposerSettingsToolbar({
   sendButtonLabel,
   sendButtonClassName,
   sendButtonBaseClassName,
-  beforeSend,
+  isGenerating = false,
+  onInterrupt,
   onSetOpenMenu,
   onUpdateSettings,
   modelPolicy = null,
 }: {
-  beforeSend?: ReactNode;
+  isGenerating?: boolean;
+  onInterrupt?: (() => void | Promise<void>) | undefined;
   /** Group model policy: the chip summarizes it and the menu edits presets
       and author groups instead of one thread-wide model. */
   modelPolicy?: ComposerModelPolicyProps | null;
@@ -93,17 +95,8 @@ export function ComposerSettingsToolbar({
   // Theme preferences still apply when the toolbar is used outside chat.
   const modelAvatar = useThemeFeature('composer.modelAvatar');
   const intentIcons = useThemeFeature('composer.intentIcons');
-  // The host locked the chat prompt: no send or queue intent, only the reason.
-  const sendLocked = activeView === 'chat' && disabled && !goalComposeMode;
-  // A turn is running: sending now adds the prompt to run after it.
-  const sendLater = queueing && activeView === 'chat' && !goalComposeMode && !sendLocked;
-  const sendIntentLabel = goalComposeMode
-    ? translate('chat.setGoal')
-    : sendLater
-      ? translate('chat.sendAfterTurn')
-      : translate('chat.sendPrompt');
-  // Nothing to send yet: the button looks off but stays focusable and says why.
-  const sendEmpty = promptEmpty && !goalBusy && !(activeView === 'chat' && disabled);
+  const actionLabel = translate(isGenerating ? 'chat.stopGenerating' : goalComposeMode ? 'chat.setGoal' : 'chat.sendMessage');
+  const actionDisabled = isGenerating ? !onInterrupt : promptEmpty || sendDisabled || goalBusy || disabled;
   const selectedModelLabel =
     modelOptions.find((entry) => entry.model === model)?.displayName ||
     model ||
@@ -265,22 +258,40 @@ export function ComposerSettingsToolbar({
         )}
       </div>
 
-      {beforeSend}
-      <InputGroupButton
+      {activeView === 'chat' ? (
+        <button type="button" className="thread-composer-primary-action"
+          data-send-intent={isGenerating ? 'stop' : goalComposeMode ? 'goal' : 'send'}
+          aria-label={actionLabel} title={actionLabel} disabled={actionDisabled}
+          onClick={event => {
+            if (isGenerating) void onInterrupt?.();
+            else event.currentTarget.form?.requestSubmit();
+          }}>
+          {isGenerating ? (
+            <svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14">
+              <rect x="1" y="1" width="12" height="12" rx="2.5" fill="currentColor" />
+            </svg>
+          ) : goalComposeMode ? (
+            <Target aria-hidden="true" size={18} strokeWidth={2.2} />
+          ) : (
+            <svg aria-hidden="true" data-icon="send-up" width="18" height="18" viewBox="0 0 24 24"
+              fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M12 19V5" />
+              <path d="M5 12l7-7 7 7" />
+            </svg>
+          )}
+        </button>
+      ) : <InputGroupButton
         type="submit"
         variant="default"
         size="icon-xs"
-        data-send-intent={goalComposeMode ? 'goal' : sendLater ? 'queue' : 'send'}
-        data-empty={sendEmpty ? 'true' : undefined}
-        aria-label={sendIntentLabel}
-        aria-disabled={sendEmpty || undefined}
-        title={sendLocked ? sendButtonLabel : sendEmpty ? translate('chat.typeToSend') : sendLater || goalComposeMode ? sendIntentLabel : sendButtonLabel}
-        disabled={sendDisabled || goalBusy || (activeView === 'chat' ? disabled : false)}
+        aria-label={sendButtonLabel}
+        title={sendButtonLabel}
+        disabled={sendDisabled || goalBusy}
         className={`${sendButtonBaseClassName} h-9 w-9 rounded-full text-sm font-medium disabled:cursor-not-allowed sm:h-8 sm:w-8 ${sendButtonClassName}`}
       >
         {goalComposeMode ? (
           <Target aria-hidden="true" className="h-[18px] w-[18px]" strokeWidth={2.2} />
-        ) : activeView !== 'chat' && intentIcons ? (
+        ) : intentIcons ? (
           <Send aria-hidden="true" className="composer-send-plane h-[17px] w-[17px]" strokeWidth={2.2} />
         ) : (
           <svg
@@ -296,7 +307,7 @@ export function ComposerSettingsToolbar({
             <path d="m4 7 4-4 4 4" />
           </svg>
         )}
-      </InputGroupButton>
+      </InputGroupButton>}
     </>
   );
 }
