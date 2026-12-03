@@ -146,6 +146,8 @@ export {
   ThreadDetailSurface,
   type ThreadDetailSurfaceProps,
 } from './ThreadDetailSurface';
+export { GraphChatPlotlyFigure, WorkspacePlotContext } from './components/graph-chat/GraphChatPlotlyFigure';
+export { createWorkspaceFileReader, MAX_PLOT_FILE_BYTES, type WorkspaceFileReader } from './components/graph-chat/workspacePlot';
 
 export {
   createDefaultPluginContextValue,

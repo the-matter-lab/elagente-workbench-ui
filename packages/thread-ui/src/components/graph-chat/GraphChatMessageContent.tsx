@@ -35,6 +35,8 @@ import { getGraphChatHighlighter, syntaxThemeFor } from './graphChatShiki';
 import { useThemeFeature } from '../themeHooks';
 import { GraphChatMermaidDiagram } from './GraphChatMermaidDiagram';
 import { hasClosedMarkdownFence, isMermaidCode } from './graphChatMermaid';
+import { GraphChatPlotlyFigure, WorkspacePlotContext } from './GraphChatPlotlyFigure';
+import { isPlotlyFenceLanguage } from './workspacePlot';
 import {
   createEmptyGraphChatToolResultState,
   getGraphChatToolUiStatus,
@@ -165,11 +167,15 @@ function parseWorkspaceFileHref(href: string | undefined, workspaceRootPath?: st
   };
 }
 
+// Whether `plotly` fences become figures here; otherwise they stay code blocks inside <pre>.
+const PlotFencesContext = createContext(false);
+
 function PreRenderer({ children, ...props }: ComponentProps<'pre'>) {
   const { locale: i18nLocale } = useI18n();
+  const plotFences = useContext(PlotFencesContext);
   const code = isValidElement<{ className?: string; children?: ReactNode }>(children) ? children.props : undefined;
   const language = /language-([\w-]+)/.exec(code?.className ?? '')?.[1] ?? '';
-  if (isToolCodeElement(children) || (code && isMermaidCode(language, textFromReactNode(code.children)))) {
+  if (isToolCodeElement(children) || (code && (isMermaidCode(language, textFromReactNode(code.children)) || (plotFences && isPlotlyFenceLanguage(language))))) {
     return <>{children}</>;
   }
 
@@ -222,6 +228,8 @@ export const GraphChatMessageContent = memo(function GraphChatMessageContent({
   const [touchCode, setTouchCode] = useState<string | null>(null);
   const [dark, setDark] = useState(false);
   const cssSyntaxPalette = useThemeFeature('code.cssSyntaxPalette');
+  const plotReader = useContext(WorkspacePlotContext);
+  const plotFences = !readOnly && Boolean(plotReader);
   const { processedContent, resultMap } = useMemo(
     () => readOnly ? { processedContent: content, resultMap: new Map() } : preprocessGraphChatToolBlocks(content),
     [content, readOnly],
@@ -291,6 +299,12 @@ export const GraphChatMessageContent = memo(function GraphChatMessageContent({
 
     if (isFencedOrBlockCode && isMermaidCode(language, textContent)) {
       return <GraphChatMermaidDiagram source={textContent} dark={dark}
+        pending={streaming && !hasClosedMarkdownFence(processedContent, startLine, endLine)} />;
+    }
+
+    // Read-only transcripts (public shares) and hosts without a workspace keep the path as code.
+    if (isFencedOrBlockCode && plotFences && isPlotlyFenceLanguage(language)) {
+      return <GraphChatPlotlyFigure source={textContent} dark={dark} onOpenWorkspaceFile={onOpenWorkspaceFile}
         pending={streaming && !hasClosedMarkdownFence(processedContent, startLine, endLine)} />;
     }
 
@@ -465,6 +479,7 @@ export const GraphChatMessageContent = memo(function GraphChatMessageContent({
 
   return (
     <div ref={rootRef} data-markdown-ready={highlighter ? 'true' : 'false'} className={`thread-graph-message-markdown ${className}`}>
+      <PlotFencesContext.Provider value={plotFences}>
       <CodeRendererContext.Provider value={CodeBlockRenderer}>
       <LinkRendererContext.Provider value={LinkRenderer}>
       <ImageRendererContext.Provider value={{ resolveHref, readOnly, dark, resolveWorkspacePath, onOpenWorkspaceFile }}>
@@ -485,6 +500,7 @@ export const GraphChatMessageContent = memo(function GraphChatMessageContent({
       </ImageRendererContext.Provider>
       </LinkRendererContext.Provider>
       </CodeRendererContext.Provider>
+      </PlotFencesContext.Provider>
     </div>
   );
 });

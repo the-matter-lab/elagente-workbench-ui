@@ -59,6 +59,7 @@
     "lucide-react": "^0.544.0",
     "mermaid": "11.16.1",
     "monaco-editor": "^0.56.0",
+    "plotly.js-dist-min": "3.7.0",
     "react-markdown": "^10.1.0",
     "react-resizable-panels": "^3.0.6",
     "react-syntax-highlighter": "^15.6.6",

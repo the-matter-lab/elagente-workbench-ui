@@ -1,4 +1,6 @@
 import { createWorkspacePathResolver } from './components/workspacePathLinks';
+import { WorkspacePlotContext } from './components/graph-chat/GraphChatPlotlyFigure';
+import { createWorkspaceFileReader } from './components/graph-chat/workspacePlot';
 import { ThreadLoadingIndicator } from './components/ThreadLoadingIndicator';
 import { translate, useI18n } from './i18n';
 import {
@@ -344,6 +346,15 @@ export function ThreadDetailSurface({
       : undefined,
     [adapter.workspace, detail?.thread.id, detail?.workspace.id, detail?.workspace.absPath],
   );
+  // `plotly` chat fences read figure JSON through the host's own workspace transport.
+  const plotThreadId = detail?.thread.id;
+  const plotWorkspaceId = detail?.workspace.id;
+  const workspacePlotReader = useMemo(() => {
+    if (!plotThreadId) return null;
+    const identity = { threadId: plotThreadId, workspaceId: plotWorkspaceId ?? null };
+    const read = createWorkspaceFileReader(adapter.workspace, identity);
+    return read ? { scope: `${plotThreadId}\0${plotWorkspaceId ?? ''}`, read } : null;
+  }, [adapter.workspace, plotThreadId, plotWorkspaceId]);
   const timelineAdapter = useMemo(
     () => ({
       ...(getImageAssetUrl
@@ -484,6 +495,7 @@ export function ThreadDetailSurface({
           activeView === "chat" ? "flex min-h-0 flex-1 flex-col" : "hidden"
         }
       >
+        <WorkspacePlotContext.Provider value={workspacePlotReader}>
         <GraphChatThreadChatPanel
           detail={shownDetail}
           {...(pending ? { timelinePending: pendingContent } : {})}
@@ -504,6 +516,7 @@ export function ThreadDetailSurface({
           {...(timelineProps ? { timelineProps } : {})}
           {...(composerHostRef ? { composerHostRef } : {})}
         />
+        </WorkspacePlotContext.Provider>
       </div>
       <div
         className={
