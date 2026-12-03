@@ -37,6 +37,37 @@ rendered by the shared molecule viewer; the viewer is keyed by stream, so new
 frames keep the camera. `ThreadTimeline`'s `renderTurnContent(turnId)` places
 host content such as this panel below a turn, open or folded.
 
+## Interactive plots in chat
+
+An assistant message can show a Plotly figure stored in the thread workspace. The
+fence body is one workspace-relative path to a `.plotly.json` file containing
+`{"data": [...], "layout": {...}}`. This is the same contract GraphChat renders.
+
+````markdown
+```plotly
+results/md/thermo.plotly.json
+```
+````
+
+`ThreadDetailSurface` reads the file through the host's workspace transport:
+`workspace.readRawFile` when present, otherwise a same-origin fetch of
+`workspace.getRawFileUrl`, the URL inline images already use. Other hosts can
+provide `WorkspacePlotContext` with `createWorkspaceFileReader`. Without a reader,
+and in read-only transcripts, the fence stays a code block.
+
+- URLs, absolute or home paths, `..`, and non-`.plotly.json` paths are rejected
+  without a request.
+- Files over 8 MiB (`MAX_PLOT_FILE_BYTES`) or with more than 500 traces are
+  rejected. Map and geo traces, which fetch third-party tiles, are rejected too.
+  Remote `layout.images` sources are dropped.
+- No workspace HTML or producer-chosen script is executed. `plotly.js-dist-min` is
+  bundled and imported lazily on the first figure, so it is not in the main chunk.
+- Missing, invalid or unreadable files show an error card with Retry. A fence
+  still streaming shows a pending card and reads nothing.
+- The card supports hover, box zoom, pan, legend toggles, Expand (wheel zoom
+  enabled), PNG export of the current view, and Show in Files. The figure follows
+  the light or dark shell theme without changing trace colours.
+
 ## Host-rendered sent files
 
 `ThreadTimelineAdapter.renderUserMessageContent` can reuse the shared prompt body
