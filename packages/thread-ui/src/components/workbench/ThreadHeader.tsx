@@ -27,6 +27,8 @@ export function ThreadHeader({ header, title, threadKey, explorerOpen, onToggleE
   const [moreOpen, setMoreOpen] = useState(false);
   const [actionsOpen, setActionsOpen] = useState(false);
   const disabled = header.toolsDisabled ?? header.tone !== 'running';
+  // The debug view needs no running runtime: with it, the menu stays open-able and only its other tools are disabled.
+  const menuDisabled = disabled && !header.onOpenDebug;
   useEffect(() => { setMoreOpen(false); setActionsOpen(false); }, [threadKey, disabled]);
   const restoreFocus = (restore: boolean) => { if (restore) toggle.current?.focus(); };
   const moreLabel = translate('workbench.moreActions');
@@ -57,7 +59,7 @@ export function ThreadHeader({ header, title, threadKey, explorerOpen, onToggleE
       </button>
       <button ref={toggle} type="button" aria-label={moreLabel} title={moreLabel} aria-haspopup="menu"
         aria-controls={`${id}-${actionsOpen ? 'actions' : 'more'}`} aria-expanded={moreOpen || actionsOpen}
-        disabled={disabled} onClick={() => {
+        disabled={menuDisabled} onClick={() => {
           if (actionsOpen) setActionsOpen(false);
           else setMoreOpen(open => !open);
         }} onKeyDown={event => {
@@ -66,17 +68,17 @@ export function ThreadHeader({ header, title, threadKey, explorerOpen, onToggleE
           }
         }}><MoreHorizontal data-icon="more" aria-hidden="true" /></button>
     </div>
-    <ThreadToolsMenu id={`${id}-more`} open={moreOpen && !disabled} anchorRef={toggle} path="" title={title}
+    <ThreadToolsMenu id={`${id}-more`} open={moreOpen && !menuDisabled} anchorRef={toggle} path="" title={title}
       favorite={false} showHeader={false} label={moreLabel}
       onClose={restore => { setMoreOpen(false); restoreFocus(restore); }}>
-      <button type="button" role="menuitem" onClick={() => {
+      <button type="button" role="menuitem" disabled={disabled} onClick={() => {
         setMoreOpen(false);
         if (header.onSaveExport) header.onSaveExport();
         else setActionsOpen(true);
       }}>
         <Share aria-hidden="true" /><span>{translate('workbench.saveExport')}</span>
       </button>
-      <button type="button" role="menuitem" disabled={!header.onOpenToolUsage} onClick={() => {
+      <button type="button" role="menuitem" disabled={disabled || !header.onOpenToolUsage} onClick={() => {
         setMoreOpen(false); header.onOpenToolUsage?.();
       }}><ChartNoAxesColumn aria-hidden="true" /><span>{translate('workbench.toolUsage')}</span></button>
       {header.onOpenDebug && <button type="button" role="menuitem" onClick={() => {
