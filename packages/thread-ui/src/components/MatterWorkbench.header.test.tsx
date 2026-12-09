@@ -177,6 +177,23 @@ describe('opt-in selected thread header', () => {
     expect(menuItem('调试')).toBeDefined();
   });
 
+  it('keeps Debug available while the runtime is stopped, with the other tools disabled', () => {
+    const onOpenDebug = vi.fn();
+    options = { ...options, threadHeader: { status: 'Stopped', tone: 'stopped', toolsDisabled: true, onOpenToolUsage: usage } };
+    render(); expect(more().disabled).toBe(true);
+    options = { ...options, threadHeader: { ...options.threadHeader!, onOpenDebug } }; render();
+    expect(more().disabled).toBe(false);
+    expect(header().querySelector<HTMLButtonElement>('[aria-label="Files"]')!.disabled).toBe(true);
+    act(() => more().focus()); key('ArrowDown');
+    expect(menuItem('Save & export').disabled).toBe(true);
+    expect(menuItem('Tool Usage').disabled).toBe(true);
+    expect(menuItem('Debug').disabled).toBe(false);
+    act(() => menuItem('Save & export').click()); act(() => menuItem('Tool Usage').click());
+    expect(usage).not.toHaveBeenCalled(); expect(document.querySelector('[role="dialog"][aria-label="Conversation actions"]')).toBeNull();
+    act(() => menuItem('Debug').click());
+    expect(onOpenDebug).toHaveBeenCalledOnce(); expect(openMenu()).toBeNull();
+  });
+
   it('closes on outside press and Tab', () => {
     render(); act(() => more().click());
     act(() => document.body.dispatchEvent(new Event('pointerdown', { bubbles: true })));

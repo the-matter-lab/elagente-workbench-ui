@@ -141,7 +141,9 @@ export interface MatterWorkbenchOptions {
         Save & export opens the existing host action menu. */
     onSaveExport?: () => void;
     /** Opens the host's session debug view. The Debug item is shown only
-        when this callback is provided. */
+        when this callback is provided. It needs no running runtime: with it,
+        the "More actions" menu opens even while `toolsDisabled`, and only its
+        other items are disabled. */
     onOpenDebug?: () => void;
     /** Overrides the Debug item's label. Defaults to the translated "Debug". */
     debugLabel?: string;
