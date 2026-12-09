@@ -624,4 +624,5 @@ export const workbenchEn = {
   'workbench.files': 'Files',
   'workbench.saveExport': 'Save & export',
   'workbench.toolUsage': 'Tool Usage',
+  'workbench.debug': 'Debug',
 } as const;
