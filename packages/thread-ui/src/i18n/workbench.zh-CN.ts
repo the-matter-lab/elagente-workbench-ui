@@ -624,4 +624,5 @@ export const workbenchZhCN = {
   'workbench.files': '文件',
   'workbench.saveExport': '保存和导出',
   'workbench.toolUsage': '工具用量',
+  'workbench.debug': '调试',
 } as const;

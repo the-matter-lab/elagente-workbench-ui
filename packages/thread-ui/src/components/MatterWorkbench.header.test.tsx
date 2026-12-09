@@ -161,6 +161,22 @@ describe('opt-in selected thread header', () => {
     expect(usage).toHaveBeenCalledOnce(); expect(openMenu()).toBeNull();
   });
 
+  it('adds a keyboard-operable Debug entry only when the host provides its callback', () => {
+    const onOpenDebug = vi.fn();
+    options = { ...options, threadHeader: { ...base.threadHeader!, onOpenDebug } };
+    render(); act(() => more().focus()); key('ArrowDown');
+    expect([...openMenu()!.querySelectorAll('[role="menuitem"]')].map(item => item.textContent)).toEqual(['Save & export', 'Tool Usage', 'Debug']);
+    key('End'); expect(document.activeElement?.textContent).toBe('Debug');
+    act(() => menuItem('Debug').click());
+    expect(onOpenDebug).toHaveBeenCalledOnce(); expect(openMenu()).toBeNull();
+    options = { ...options, threadHeader: { ...base.threadHeader!, onOpenDebug, debugLabel: 'Session debug' } }; render();
+    act(() => more().click());
+    expect(menuItem('Session debug')).toBeDefined();
+    setLocale('zh-CN', false);
+    options = { ...options, threadHeader: { ...base.threadHeader!, onOpenDebug } }; render();
+    expect(menuItem('调试')).toBeDefined();
+  });
+
   it('closes on outside press and Tab', () => {
     render(); act(() => more().click());
     act(() => document.body.dispatchEvent(new Event('pointerdown', { bubbles: true })));

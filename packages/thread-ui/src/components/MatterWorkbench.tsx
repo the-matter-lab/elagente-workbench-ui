@@ -140,6 +140,11 @@ export interface MatterWorkbenchOptions {
     /** Opens the existing conversation export dialog directly. When omitted,
         Save & export opens the existing host action menu. */
     onSaveExport?: () => void;
+    /** Opens the host's session debug view. The Debug item is shown only
+        when this callback is provided. */
+    onOpenDebug?: () => void;
+    /** Overrides the Debug item's label. Defaults to the translated "Debug". */
+    debugLabel?: string;
   };
   /** Move the existing settings control/dialog to this global host rail slot.
       Only the visible workbench should receive a target. */

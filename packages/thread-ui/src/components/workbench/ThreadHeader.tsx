@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
-import { ChartNoAxesColumn, FolderOpen, MoreHorizontal, Share } from 'lucide-react';
+import { Bug, ChartNoAxesColumn, FolderOpen, MoreHorizontal, Share } from 'lucide-react';
 import { translate, useI18n } from '../../i18n';
 import type { MatterWorkbenchOptions } from '../MatterWorkbench';
 import { ThreadToolsMenu } from './ThreadToolsMenu';
@@ -79,6 +79,9 @@ export function ThreadHeader({ header, title, threadKey, explorerOpen, onToggleE
       <button type="button" role="menuitem" disabled={!header.onOpenToolUsage} onClick={() => {
         setMoreOpen(false); header.onOpenToolUsage?.();
       }}><ChartNoAxesColumn aria-hidden="true" /><span>{translate('workbench.toolUsage')}</span></button>
+      {header.onOpenDebug && <button type="button" role="menuitem" onClick={() => {
+        setMoreOpen(false); header.onOpenDebug?.();
+      }}><Bug aria-hidden="true" /><span>{header.debugLabel ?? translate('workbench.debug')}</span></button>}
     </ThreadToolsMenu>
     <ThreadToolsMenu id={`${id}-actions`} open={actionsOpen && !disabled} anchorRef={toggle}
       path={options.workspacePath} title={title} favorite={options.favorite} favoriteBusy={options.favoriteBusy}
