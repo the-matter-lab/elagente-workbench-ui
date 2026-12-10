@@ -12,7 +12,7 @@ import {
   FolderSymlink,
   LoaderCircle,
 } from 'lucide-react';
-import type { KeyboardEvent, ReactNode, Ref } from 'react';
+import { useRef, type KeyboardEvent, type ReactNode, type Ref } from 'react';
 
 import { extensionOf, type WorkspaceTreeNode } from '../workspaceTree';
 import type { WorkspaceExplorerRowProjection } from './workspaceExplorerTypes';
@@ -20,6 +20,7 @@ import { WorkspaceNodeActions, type WorkspaceNodeActionProps } from './Workspace
 import { useLongPress } from '../../menu/useLongPress';
 import { LINKED_DIRECTORY_ID_PREFIX } from './workspaceLinkedFiles';
 import { MiddleName } from '../../copy/MiddleName';
+import { useRowNameHint, WorkspaceRowNameHint } from './WorkspaceRowNameHint';
 
 function iconForNode(node: WorkspaceTreeNode, expanded: boolean) {
   if (node.kind === 'directory') {
@@ -128,6 +129,8 @@ export function WorkspaceExplorerRow({
   const canCopyReference = !isArtifact && Boolean(node.workspaceNode);
   const displayName = row.compactPathSegments?.join('/') ?? node.name;
   const hiddenByDefault = node.hiddenByDefault === true;
+  const labelRef = useRef<HTMLSpanElement>(null);
+  const nameHint = useRowNameHint(labelRef, hiddenByDefault);
   const label = row.matchRanges?.length ? (
     <>
       {row.matchRanges.reduce<ReactNode[]>((parts, range, index) => {
@@ -182,6 +185,7 @@ export function WorkspaceExplorerRow({
       }}
       onContextMenu={(event) => { if (openRowMenu(event.currentTarget)) event.preventDefault(); }}
       {...rowPress}
+      {...(linkedDirectory ? {} : nameHint.handlers)}
       onDoubleClick={() => {
         if (isDirectory && node.path) {
           onToggle(node.path);
@@ -242,7 +246,8 @@ export function WorkspaceExplorerRow({
             <bdi>{displayName}</bdi>
           </span>
         ) : (
-          <span className="workspace-node-label flex min-w-0 flex-1" title={hiddenByDefault ? `${displayName}\n${translate('files.hiddenByDefaultTitle', { name: displayName })}` : displayName}>
+          // The full name shows beside the row on hover (useRowNameHint), not as a native title.
+          <span ref={labelRef} className="workspace-node-label flex min-w-0 flex-1">
             {row.matchRanges?.length ? <span className="min-w-0 truncate">{label}</span> : <MiddleName name={displayName} />}
             {hiddenByDefault ? <span className="workspace-hidden-hint">{translate('files.hiddenByDefault')}</span> : null}
           </span>
@@ -268,6 +273,8 @@ export function WorkspaceExplorerRow({
         {...(onCopyPath && canCopyReference ? {onCopyPath} : {})}
         {...(onRename && !node.path.startsWith('/') && !/^[a-z]:/i.test(node.path) ? {onRename} : {})}
         {...(onDelete && !node.path.startsWith('/') && !/^[a-z]:/i.test(node.path) ? {onDelete} : {})} /> : null}
+      {nameHint.anchor ? <WorkspaceRowNameHint anchor={nameHint.anchor} name={displayName}
+        note={hiddenByDefault ? translate('files.hiddenByDefaultTitle', { name: displayName }) : undefined} /> : null}
     </div>
   );
 }

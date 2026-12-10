@@ -106,27 +106,17 @@ export function WorkspaceNodeActions({
       onDoubleClick={(event) => event.stopPropagation()}
       onKeyDown={(event) => event.stopPropagation()}
     >
+      {/* One quick copy (the relative path); the ⋯ menu keeps both kinds. */}
       {onCopyPath && (
-        <>
-          <button
-            type="button"
-            onClick={() => onCopyPath(node, 'relative')}
-            className={`${actionClass} workspace-node-quick-action`}
-            title={translate("files.copyRelativePathFor", { value1: node.name })}
-            aria-label={translate("files.copyRelativePathFor", { value1: node.name })}
-          >
-            <Copy data-icon="copy-path" size={14} />
-          </button>
-          <button
-            type="button"
-            onClick={() => onCopyPath(node, 'absolute')}
-            className={`${actionClass} workspace-node-quick-action`}
-            title={translate("files.copyAbsolutePathFor", { value1: node.name })}
-            aria-label={translate("files.copyAbsolutePathFor", { value1: node.name })}
-          >
-            <Copy data-icon="copy-absolute-path" size={14} />
-          </button>
-        </>
+        <button
+          type="button"
+          onClick={() => onCopyPath(node, 'relative')}
+          className={`${actionClass} workspace-node-quick-action`}
+          title={translate("files.copyRelativePathFor", { value1: node.name })}
+          aria-label={translate("files.copyRelativePathFor", { value1: node.name })}
+        >
+          <Copy data-icon="copy-path" size={14} />
+        </button>
       )}
       {(onRename || onDelete || onCopyPath || onDownload || onDownloadZip) && (
         <button

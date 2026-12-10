@@ -400,6 +400,64 @@ it('applies updated read-only image filtering without retaining a disallowed pre
   expect(document.querySelector('.thread-graph-image-lightbox')).toBeNull();
 });
 
+describe('workspace image links', () => {
+  const resolveHref = (path: string) => /^https?:/.test(path) ? path : `/files/thr?path=${encodeURIComponent(path)}`;
+  const content = [
+    '- [Original parity plot](runs/pd111/original_foundation/parity.png)',
+    '- [Alignment report](runs/pd111/alignment.json)',
+    '- [![thumb](runs/pd111/thumb.png)](runs/pd111/full.png)',
+  ].join('\n');
+
+  it('unfolds an image link in place while its name still opens Files', () => {
+    const open = vi.fn();
+    const element = render(<GraphChatMessageContent content={content} resolveHref={resolveHref} onOpenWorkspaceFile={open} />);
+    const toggles = element.querySelectorAll<HTMLButtonElement>('.thread-inline-image-toggle');
+    // Only the plain image link: not the JSON report, not the linked thumbnail.
+    expect(toggles).toHaveLength(1);
+    const toggle = toggles[0]!;
+    expect(toggle.getAttribute('aria-label')).toBe('Show parity.png here');
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    expect(element.querySelector('.thread-inline-image-preview')).toBeNull();
+
+    act(() => element.querySelector<HTMLAnchorElement>('a[data-file-link]')!.click());
+    expect(open).toHaveBeenCalledWith({ path: 'runs/pd111/original_foundation/parity.png' });
+    expect(element.querySelector('.thread-inline-image-preview')).toBeNull();
+
+    act(() => toggle.click());
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    expect(toggle.getAttribute('aria-label')).toBe('Hide parity.png');
+    const figure = element.querySelector('.thread-inline-image-preview .thread-graph-figure')!;
+    const image = figure.querySelector('.thread-graph-zoomable-image-trigger img')!;
+    expect(image.getAttribute('src')).toBe(resolveHref('runs/pd111/original_foundation/parity.png'));
+    expect(image.getAttribute('alt')).toBe('Original parity plot');
+
+    act(() => figure.querySelector<HTMLButtonElement>('.thread-graph-zoomable-image-trigger')!.click());
+    expect(document.querySelector('.thread-graph-image-lightbox img')?.getAttribute('src')).toBe(resolveHref('runs/pd111/original_foundation/parity.png'));
+    act(() => document.querySelector<HTMLButtonElement>('[aria-label="Close image preview"]')!.click());
+
+    act(() => toggle.click());
+    expect(element.querySelector('.thread-inline-image-preview')).toBeNull();
+  });
+
+  it('unfolds a verified image path written as code', async () => {
+    const resolve = vi.fn(async () => true);
+    const element = render(<GraphChatMessageContent content={'See `runs/pd111/parity.png`.'} workspaceRootPath="/workspace" resolveHref={resolveHref}
+      resolveWorkspacePath={resolve} onOpenWorkspaceFile={vi.fn()} />);
+    await vi.waitFor(() => expect(element.querySelector('.thread-inline-image-toggle')).not.toBeNull());
+    act(() => element.querySelector<HTMLButtonElement>('.thread-inline-image-toggle')!.click());
+    expect(element.querySelector('.thread-inline-image-preview img')?.getAttribute('src')).toBe(resolveHref('runs/pd111/parity.png'));
+  });
+
+  it('keeps a plain link where the host cannot serve the file or the view is read-only', () => {
+    const element = render(<>
+      <GraphChatMessageContent content={content} onOpenWorkspaceFile={vi.fn()} />
+      <GraphChatMessageContent content={content} resolveHref={path => path} onOpenWorkspaceFile={vi.fn()} />
+      <GraphChatMessageContent content={content} readOnly resolveHref={resolveHref} onOpenWorkspaceFile={vi.fn()} />
+    </>);
+    expect(element.querySelector('.thread-inline-image-toggle')).toBeNull();
+  });
+});
+
 describe('workspace figures', () => {
   const content = '![Temperature trace](runs/md-1/thermo.png)';
   // Like the host: workspace paths map to the file route, remote URLs pass through.

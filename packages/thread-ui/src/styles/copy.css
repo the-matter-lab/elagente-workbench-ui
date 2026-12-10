@@ -74,3 +74,6 @@
 .middle-name { display: inline-flex; min-width: 0; max-width: 100%; white-space: nowrap; }
 .middle-name-head { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .middle-name-tail { flex: none; }
+/* Too narrow for a middle cut (MiddleName): the whole name shortens at its end. */
+.middle-name.is-tight { display: inline-block; overflow: hidden; text-overflow: ellipsis; }
+.middle-name.is-tight > span { display: inline; }
