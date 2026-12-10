@@ -35,6 +35,13 @@ describe('WorkspaceNodeActions', () => {
     expect(item!.getAttribute('aria-label')).toBe('Copy relative path for package.json');
   });
 
+  it('offers one quick copy, of the relative path; the menu keeps both kinds', () => {
+    const items = openMenu();
+    const quick = Array.from(host!.querySelectorAll<HTMLButtonElement>('.workspace-node-quick-action'));
+    expect(quick.map(button => button.getAttribute('aria-label'))).toEqual(['Copy relative path for package.json']);
+    expect(items.map(item => item.textContent)).toEqual(expect.arrayContaining(['Copy relative path', 'Copy absolute path']));
+  });
+
   it('shows the item\'s properties: kind, place, size, times and permissions', () => {
     const items = openMenu();
     const properties = items.find(item => item.textContent === 'Properties')!;

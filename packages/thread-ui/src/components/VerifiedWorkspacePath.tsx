@@ -2,11 +2,13 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { WorkspaceFileLink } from './WorkspaceFileLink';
 import type { WorkspacePathResolver } from './workspacePathLinks';
 
-export function VerifiedWorkspacePath({ target, resolve, onOpen, children }: {
+export function VerifiedWorkspacePath({ target, resolve, onOpen, children, renderLink }: {
   target: { path: string; line?: number };
   resolve: WorkspacePathResolver;
   onOpen: (input: { path: string; line?: number }) => void;
   children: ReactNode;
+  /** Replaces the plain file link once the path is known to exist. */
+  renderLink?: ((children: ReactNode) => ReactNode) | undefined;
 }) {
   const [verified, setVerified] = useState<{ path: string; resolve: WorkspacePathResolver } | null>(null);
   useEffect(() => {
@@ -16,7 +18,8 @@ export function VerifiedWorkspacePath({ target, resolve, onOpen, children }: {
     }).catch(() => { if (current) setVerified(null); });
     return () => { current = false; };
   }, [target.path, resolve]);
-  return verified?.path === target.path && verified.resolve === resolve
-    ? <WorkspaceFileLink {...target} onOpen={onOpen}>{children}</WorkspaceFileLink>
-    : <>{children}</>;
+  if (verified?.path !== target.path || verified.resolve !== resolve) return <>{children}</>;
+  return renderLink
+    ? <>{renderLink(children)}</>
+    : <WorkspaceFileLink {...target} onOpen={onOpen}>{children}</WorkspaceFileLink>;
 }

@@ -25,6 +25,7 @@ import 'katex/dist/katex.min.css';
 import { localFileHref, relativeWorkspacePath } from '../workspacePaths';
 import { ZoomableImage, MarkdownImageLinkContext } from '../ZoomableImage';
 import { WorkspaceFigure } from './WorkspaceFigure';
+import { WorkspaceImageLink, isInlineImagePath } from './WorkspaceImageLink';
 import { markdownHtmlPlugins } from '../markdownHtml';
 import { WorkspaceFileLink } from '../WorkspaceFileLink';
 import { VerifiedWorkspacePath } from '../VerifiedWorkspacePath';
@@ -116,6 +117,21 @@ function textFromReactNode(children: ReactNode) {
     return children.map((child) => String(child)).join('');
   }
   return String(children ?? '');
+}
+
+/** The plain text of a Markdown (hast) node, e.g. a link's label. */
+function hastText(node: unknown): string {
+  if (!node || typeof node !== 'object') return '';
+  const { type, value, children } = node as { type?: unknown; value?: unknown; children?: unknown };
+  if (type === 'text' && typeof value === 'string') return value;
+  return Array.isArray(children) ? children.map(hastText).join('') : '';
+}
+
+/** Whether a Markdown (hast) node contains an image, e.g. a linked thumbnail. */
+function hastHasImage(node: unknown): boolean {
+  if (!node || typeof node !== 'object') return false;
+  const { tagName, children } = node as { tagName?: unknown; children?: unknown };
+  return tagName === 'img' || (Array.isArray(children) && children.some(hastHasImage));
 }
 
 function readMarkdownNodeLineRange(node: unknown) {
@@ -443,24 +459,40 @@ export const GraphChatMessageContent = memo(function GraphChatMessageContent({
     );
     const target = parseWorkspacePathText(inlineDisplayText, workspaceRootPath);
     return !readOnly && !insideMarkdownLink && target && resolveWorkspacePath && onOpenWorkspaceFile
-      ? <VerifiedWorkspacePath target={target} resolve={resolveWorkspacePath} onOpen={onOpenWorkspaceFile}>{inlineCode}</VerifiedWorkspacePath>
+      ? <VerifiedWorkspacePath target={target} resolve={resolveWorkspacePath} onOpen={onOpenWorkspaceFile}
+          renderLink={imageLinkRenderer(target, inlineDisplayText)}>{inlineCode}</VerifiedWorkspacePath>
       : inlineCode;
   };
 
-  const LinkRenderer = ({ href, children: originalChildren, node: _node, ...props }: LinkRendererProps) => {
+  // A workspace image named in a reply can unfold in place (WorkspaceImageLink);
+  // other files, read-only views and hosts that cannot serve files keep the plain link.
+  const imageLinkRenderer = (target: { path: string; line?: number }, alt: string) => {
+    if (readOnly || !onOpenWorkspaceFile || !resolveHref || !isInlineImagePath(target.path)) return undefined;
+    const src = resolveHref(target.path);
+    if (!src || src === target.path) return undefined;
+    return (children: ReactNode) => (
+      <WorkspaceImageLink {...target} src={src} alt={alt} dark={dark} onOpen={onOpenWorkspaceFile}
+        resolveHref={resolveHref} resolveWorkspacePath={resolveWorkspacePath}>{children}</WorkspaceImageLink>
+    );
+  };
+
+  const LinkRenderer = ({ href, children: originalChildren, node, ...props }: LinkRendererProps) => {
     const children = <MarkdownLinkContext.Provider value={true}><MarkdownImageLinkContext.Provider value={true}>{originalChildren}</MarkdownImageLinkContext.Provider></MarkdownLinkContext.Provider>;
     if (href?.startsWith('workspace-auto:')) {
       let value = '';
       try { value = decodeURIComponent(href.slice('workspace-auto:'.length)); } catch { /* Invalid path remains plain text. */ }
       const target = parseWorkspacePathText(value, workspaceRootPath);
       return !readOnly && target && resolveWorkspacePath && onOpenWorkspaceFile
-        ? <VerifiedWorkspacePath target={target} resolve={resolveWorkspacePath} onOpen={onOpenWorkspaceFile}>{children}</VerifiedWorkspacePath>
+        ? <VerifiedWorkspacePath target={target} resolve={resolveWorkspacePath} onOpen={onOpenWorkspaceFile}
+            renderLink={imageLinkRenderer(target, value)}>{children}</VerifiedWorkspacePath>
         : <>{children}</>;
     }
     if (readOnly && (!href || !/^https?:\/\//i.test(href))) return <span>{children}</span>;
     const workspaceTarget = parseWorkspaceFileHref(href, workspaceRootPath);
     if (workspaceTarget && onOpenWorkspaceFile) {
-      return (
+      // A linked thumbnail already shows its image.
+      const imageLink = hastHasImage(node) ? undefined : imageLinkRenderer(workspaceTarget, hastText(node));
+      return imageLink ? <>{imageLink(children)}</> : (
         <WorkspaceFileLink {...workspaceTarget} onOpen={onOpenWorkspaceFile}>{children}</WorkspaceFileLink>
       );
     }

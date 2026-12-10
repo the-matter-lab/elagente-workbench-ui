@@ -704,4 +704,6 @@ export const chatZhCN = {
   "chat.figureDownloadShort": "下载",
   "chat.figureShowInFiles": "在文件中显示 {{value1}}",
   "chat.figureShowInFilesShort": "在文件中显示",
+  "chat.showImageInline": "在此展开 {{value1}}",
+  "chat.hideImageInline": "收起 {{value1}}",
 } as const;

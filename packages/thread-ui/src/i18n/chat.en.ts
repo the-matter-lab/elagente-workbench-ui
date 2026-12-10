@@ -704,4 +704,6 @@ export const chatEn = {
   "chat.figureDownloadShort": "Download",
   "chat.figureShowInFiles": "Show {{value1}} in Files",
   "chat.figureShowInFilesShort": "Show in Files",
+  "chat.showImageInline": "Show {{value1}} here",
+  "chat.hideImageInline": "Hide {{value1}}",
 } as const;
